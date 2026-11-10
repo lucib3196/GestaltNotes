@@ -8,24 +8,24 @@ import CourseMaterials from "./materials/CourseMaterials";
 import CourseNoteUpload from "./ui/CourseNoteUpload";
 import { useCourseMaterials } from "./hooks/useCourseMaterials";
 import { useState } from "react";
-export default function CourseDetails() {
+export default function CourseDetails({ student = false }: { student?: boolean }) {
   const { courseId } = useParams();
   if (!courseId) return <p>Course not found.</p>;
 
   return (
     <CourseDetailsProvider key={courseId} courseId={courseId}>
-      <CourseDetailsContent />
+      <CourseDetailsContent student={student} />
     </CourseDetailsProvider>
   );
 }
 
-function CourseDetailsContent() {
+function CourseDetailsContent({ student }: { student: boolean }) {
   const courseId = useCourseDetailsStore((state) => state.selectedCourseId);
   const selectedCourse = useCourseDetailsStore((state) => state.selectedCourse);
   const setSelectedCourse = useCourseDetailsStore(
     (state) => state.setSelectedCourse,
   );
-  const { course, loading, error, refetch } = useGetCourse(courseId);
+  const { course, loading, error, refetch } = useGetCourse(courseId, student);
   const materials = useCourseMaterials();
   const [showUpload, setShowUpload] = useState<boolean>(false);
 
@@ -42,7 +42,7 @@ function CourseDetailsContent() {
   return (
     <main className="mx-auto w-full  space-y-8 px-4 py-8 sm:px-6 lg:px-8">
       <Link
-        to="/educator/courses"
+        to={student ? "/student/courses" : "/educator/courses"}
         className="text-sm font-medium text-text-muted hover:text-accent"
       >
         ← My courses
@@ -62,8 +62,8 @@ function CourseDetailsContent() {
         </div>
       ) : selectedCourse ? (
         <>
-          <CourseHeader />
-          <div>
+          <CourseHeader readOnly={student} />
+          {!student && <div>
             <button
               type="button"
               onClick={() => setShowUpload((prev) => !prev)}
@@ -71,11 +71,11 @@ function CourseDetailsContent() {
             >
               Upload notes
             </button>
-          </div>
-          {showUpload && <CourseNoteUpload onUploaded={materials.refetch} />}
+          </div>}
+          {!student && showUpload && <CourseNoteUpload onUploaded={materials.refetch} />}
           <div className="grid min-w-0 rounded-2xl border border-border bg-surface lg:h-[75dvh] lg:grid-cols-[20rem_minmax(0,1fr)] lg:overflow-hidden">
             <div className="min-h-0 min-w-0 border-b border-border bg-surface-muted/20 p-4 lg:flex lg:flex-col lg:overflow-hidden lg:border-b-0 lg:border-r">
-              <CourseMaterials materials={materials} />
+              <CourseMaterials materials={materials} readOnly={student} />
             </div>
             <div className="min-h-0 min-w-0 lg:overflow-y-auto lg:overscroll-contain">
               <StudyWorkspace />

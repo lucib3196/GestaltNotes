@@ -1,6 +1,7 @@
 from fastapi import HTTPException
 from starlette import status
 
+from backend.accounts.exceptions import UserNotFoundError
 from backend.courses.exceptions import (
     CourseEnrollmentAlreadyExistsError,
     CourseEnrollmentNotFoundError,
@@ -18,7 +19,7 @@ from backend.courses.exceptions import (
 def course_http_exception(error: Exception) -> HTTPException:
     if isinstance(
         error,
-        (CourseNotFoundError, CourseNoteNotFoundError),
+        (CourseNotFoundError, CourseNoteNotFoundError, UserNotFoundError),
     ):
         return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
 

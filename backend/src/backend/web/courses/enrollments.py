@@ -1,27 +1,26 @@
+from collections.abc import Sequence
 from uuid import UUID
 
 from fastapi.routing import APIRouter
-from pydantic import BaseModel
 from starlette import status
 
+from backend.accounts.exceptions import UserNotFoundError
 from backend.accounts.models import User
 from backend.courses.exceptions import CourseServiceException
 from backend.courses.models import (
     Course,
     CourseEnrollment,
     CourseRead,
-    CourseVectorStore,
 )
-from backend.web.accounts.dependencies import CurrentUserDep, EducatorDep, StudentDep
-from backend.web.courses.dependencies import CourseEnrollmentServiceDep
+from backend.courses.service.enrollment_management import EnrollmentSummary
+from backend.web.accounts.dependencies import EducatorDep, StudentDep
+from backend.web.courses.dependencies import (
+    EnrolledCourseReadServiceDep,
+    EnrollmentManagementDep,
+)
 from backend.web.courses.http import course_http_exception
 
 router = APIRouter(prefix="/courses", tags=["course-enrollments"])
-
-
-class CourseChatContext(BaseModel):
-    course: Course
-    vectorstore: CourseVectorStore | None
 
 
 @router.post(
@@ -30,18 +29,16 @@ class CourseChatContext(BaseModel):
     status_code=status.HTTP_201_CREATED,
 )
 async def enroll_student_by_educator(
-    enrollment_service: CourseEnrollmentServiceDep,
+    enrollment_service: EnrollmentManagementDep,
     educator: EducatorDep,
     course_id: UUID,
     student_id: UUID,
 ) -> CourseEnrollment:
     try:
-        return await enrollment_service.enroll_student_by_id_by_educator(
-            course_id,
-            student_id,
-            educator,
+        return await enrollment_service.enroll_student_by_id(
+            educator=educator, student_id=student_id, course_id=course_id
         )
-    except CourseServiceException as e:
+    except (CourseServiceException, UserNotFoundError) as e:
         raise course_http_exception(e) from e
 
 
@@ -50,63 +47,48 @@ async def enroll_student_by_educator(
     status_code=status.HTTP_204_NO_CONTENT,
 )
 async def unenroll_student(
-    enrollment_service: CourseEnrollmentServiceDep,
+    enrollment_service: EnrollmentManagementDep,
     educator: EducatorDep,
     course_id: UUID,
     student_id: UUID,
 ) -> None:
     try:
-        await enrollment_service.unenroll_student(course_id, student_id, educator)
-    except CourseServiceException as e:
+        await enrollment_service.unenroll_student_by_id(educator, student_id, course_id)
+    except (CourseServiceException, UserNotFoundError) as e:
         raise course_http_exception(e) from e
 
 
 @router.get("/{course_id}/students", response_model=list[User])
 async def list_students(
-    enrollment_service: CourseEnrollmentServiceDep,
+    enrollment_service: EnrollmentManagementDep,
     educator: EducatorDep,
     course_id: UUID,
 ) -> list[User]:
     try:
-        return await enrollment_service.list_students(course_id, educator)
-    except CourseServiceException as e:
+        return list(await enrollment_service.list_students_by_id(educator, course_id))
+    except (CourseServiceException, UserNotFoundError) as e:
         raise course_http_exception(e) from e
 
 
 @router.get("/student/enrollments", response_model=list[CourseRead])
 async def list_student_courses(
-    enrollment_service: CourseEnrollmentServiceDep,
+    service: EnrolledCourseReadServiceDep,
     student: StudentDep,
-) -> list[Course]:
-    try:
-        return await enrollment_service.list_student_courses(student)
-    except CourseServiceException as e:
-        raise course_http_exception(e) from e
+) -> Sequence[Course]:
+    """List courses in which the current student is actively enrolled."""
+    return await service.list_enrolled_courses(student)
 
 
-@router.get("/{course_id}/access", response_model=CourseRead)
-async def assert_course_access(
-    enrollment_service: CourseEnrollmentServiceDep,
-    user: CurrentUserDep,
+@router.get(
+    "/{course_id}/summary",
+    response_model=EnrollmentSummary,
+)
+async def get_enrollment_summary(
+    service: EnrollmentManagementDep,
+    educator: EducatorDep,
     course_id: UUID,
-) -> Course:
+) -> EnrollmentSummary:
     try:
-        return await enrollment_service.assert_course_access(course_id, user)
-    except CourseServiceException as e:
-        raise course_http_exception(e) from e
-
-
-@router.get("/me/chat-context", response_model=list[CourseChatContext])
-async def get_chat_context(
-    enroll: CourseEnrollmentServiceDep,
-    user: CurrentUserDep,
-) -> list[CourseChatContext]:
-    try:
-        courses = await enroll.list_accessible_courses(user)
-        return [
-            CourseChatContext(course=course, vectorstore=course.vectorstore)
-            for course in courses
-            if (course.vectorstore and course.vectorstore.status == "ready")
-        ]
-    except CourseServiceException as e:
-        raise course_http_exception(e) from e
+        return await service.get_enrollment_summary_by_id(educator, course_id)
+    except CourseServiceException as exc:
+        raise course_http_exception(exc) from exc

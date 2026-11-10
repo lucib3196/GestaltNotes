@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../features/Auth";
 import { CoursesAPI, type Course } from "../../services/courses";
 
-export function useFetchMyCourses(enabled = true) {
+export function useFetchMyCourses(enabled = true, enrolled = false) {
   const { user } = useAuth();
   const requestId = useRef(0);
   const [courses, setCourses] = useState<Course[]>([]);
@@ -24,7 +24,9 @@ export function useFetchMyCourses(enabled = true) {
 
     try {
       const token = await user.getIdToken();
-      const ownedCourses = await CoursesAPI.listOwnedCourses(token);
+      const ownedCourses = await (enrolled
+        ? CoursesAPI.listEnrolledCourses(token)
+        : CoursesAPI.listOwnedCourses(token));
       if (request === requestId.current) setCourses(ownedCourses);
       return ownedCourses;
     } catch (err) {
@@ -35,7 +37,7 @@ export function useFetchMyCourses(enabled = true) {
     } finally {
       if (request === requestId.current) setLoading(false);
     }
-  }, [user, enabled]);
+  }, [user, enabled, enrolled]);
 
   useEffect(() => {
     let active = true;

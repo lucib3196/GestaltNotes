@@ -112,7 +112,7 @@ class CourseManagementService:
     def assert_educator(self, user: User) -> None:
         """Require the educator role using the course gate."""
         try:
-            self._access.require_roles(user, allowed_roles=[UserRole.EDUCATOR])
+            self._access.require_roles(user, allowed_roles=[UserRole.EDUCATOR, UserRole.ADMIN])
         except RoleAccessDeniedError as exc:
             raise CoursePermissionError("Educator role required") from exc
 

@@ -8,7 +8,7 @@ from backend.courses.models import (
     CourseCreate,
 )
 from backend.courses.service.course_management import CourseManagementService
-from backend.courses.service.enrollment_service import CourseEnrollmentService
+from backend.courses.service.enrollment_management import EnrollmentManagement
 
 # @fixture
 # def course_note_service(db_session: Session, storage):
@@ -32,7 +32,7 @@ def course_service(
 
 @fixture
 def enrollment_service(db_session):
-    return CourseEnrollmentService(db_session)
+    return EnrollmentManagement(db_session)
 
 
 class MakeCourse(Protocol):

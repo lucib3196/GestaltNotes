@@ -9,6 +9,7 @@ import {
 import { Navigate } from "react-router-dom";
 import AppLayout from "./layout/AppLayout";
 import { CourseDetails } from "./features/CourseDetails";
+import StudentCourses from "./features/StudentCourses/StudentCourses";
 import CourseManagement from "./features/CourseManagement/CourseManagement";
 import ChatPage from "./features/Chat/ChatWorkspace";
 import {
@@ -48,6 +49,11 @@ function App() {
               {/* <Route path="/my_content" element={<MyGeneratedContentPage />} />
               <Route path="/lecture" element={<LectureNotes />} />
               <Route path="/homework" element={<HomeworkNotes />} /> */}
+            </Route>
+
+            <Route element={<RoleRedirect allow={["student"]} />}>
+              <Route path="/student/courses" element={<StudentCourses />} />
+              <Route path="/student/courses/:courseId" element={<CourseDetails student />} />
             </Route>
 
             <Route element={<RoleRedirect allow={["educator"]} />}>
