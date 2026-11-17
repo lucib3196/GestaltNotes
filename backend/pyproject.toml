@@ -56,7 +56,7 @@ dev = [
 authorization = { path = "../packages/authorization", editable = true }
 object-store = { path = "../packages/object_store", editable=true }
 lecture-processor = { path = "../packages/lecture_processor",editable=true }
-gestalt-models = { path = "../packages/gestalt_models" editable=true }
+gestalt-models = { path = "../packages/gestalt_models", editable=true }
 
 [tool.ruff]
 line-length = 88
