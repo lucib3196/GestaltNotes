@@ -1,11 +1,10 @@
-from pydantic import BaseModel
+"""Configuration for an agent and its optional vector store."""
+
 from uuid import UUID
 
+from pydantic import BaseModel
 
-class VectorStoreConfig(BaseModel):
-    collection_provider: str
-    collection_name: str
-    embedding_model: str
+from .vectorstores import VectorStoreConfig
 
 
 class AgentConfiguration(BaseModel):
