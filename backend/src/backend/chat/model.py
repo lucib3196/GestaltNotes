@@ -197,3 +197,15 @@ class VectorStoreConfig(VectorstoreConfigBase, table=True):
             nullable=False,
         ),
     )
+
+
+class AgentConfiguration(SQLModel, table=True):
+    __tablename__ = "agent_configuration"
+
+    id: UUID = Field(default_factory=uuid4, primary_key=True)
+    name: str
+    system_prompt_id: UUID = Field(foreign_key="prompts.id")
+    vectorstore_config_id: UUID | None = Field(
+        default=None,
+        foreign_key="vectorstore_config.id",
+    )

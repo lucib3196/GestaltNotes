@@ -84,11 +84,22 @@ class CourseBase(SQLModel):
 
 
 class Course(CourseBase, table=True):
-    id: UUID = Field(default_factory=uuid4, primary_key=True)
+    id: UUID = Field(
+        default_factory=uuid4,
+        primary_key=True,
+    )
     owner_id: UUID = Field(
         sa_column=Column(ForeignKey("user.id", ondelete="CASCADE"), nullable=False)
     )
-    prompt: str | None = None
+
+    # Agent Configuration
+    ## Currently a course can only have one configuration present 
+    agent_configuration_id: UUID | None = Field(
+        default=None,
+        foreign_key="agent_configuration.id",
+        unique=True,
+    )
+
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -100,7 +111,6 @@ class Course(CourseBase, table=True):
     )
 
     notes: list["CourseNote"] = Relationship(back_populates="course")
-    vectorstore: Optional["CourseVectorStore"] = Relationship(back_populates="course")
 
     @property
     def storage_prefix(self) -> str:
