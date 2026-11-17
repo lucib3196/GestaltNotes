@@ -6,7 +6,8 @@ from gestalt_models import FlowDiagram
 from langchain.tools import ToolRuntime, tool
 from pydantic import Field
 
-from agent.middlewear.model_routing import ConfigSchema, get_model
+from agent.config.context import ContextSchema
+from agent.middlewear.model_routing import get_model
 from agent.models.flow_diagram import MermaidArtifact, MermaidData
 from agent.tools.diagram_summary import summarize_diagram
 
@@ -244,7 +245,7 @@ Before returning the diagram, verify that:
 )
 async def create_flowchart(
     query: str,
-    runtime: ToolRuntime[ConfigSchema],
+    runtime: ToolRuntime[ContextSchema],
 ) -> tuple[str, dict[str, Any]]:
     """Create a structured educational Mermaid flowchart."""
     model = get_model(runtime.context.model)
@@ -324,7 +325,7 @@ Escape backslashes as required by the selected diagram's label syntax.
 )
 async def mermaid_diagram(
     query: str,
-    runtime: ToolRuntime[ConfigSchema],
+    runtime: ToolRuntime[ContextSchema],
 ) -> tuple[str, dict[str, Any]]:
     """Create an educational diagram using general Mermaid syntax."""
     model = get_model(runtime.context.model)

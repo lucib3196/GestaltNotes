@@ -1,6 +1,6 @@
 import type { StateCreator } from "zustand";
 import type { ChatStore, ChatSlice } from "./state";
-import { ConfigSchema } from "./config";
+import { ContextSchema } from "./config";
 
 export type ChatSliceCreator = StateCreator<ChatStore, [], [], ChatSlice>;
 // course_collection_name:
@@ -12,7 +12,7 @@ export function createChatSessionSlice<
 >(): ChatSliceCreator {
   return (set) => ({
     // Temporary course configuration for testing retrieval in the agent stream.
-    config: ConfigSchema.parse({
+    config: ContextSchema.parse({
       course_collection_name: null,
       embedding_model: null,
       course_name: null,
@@ -20,7 +20,7 @@ export function createChatSessionSlice<
     assistant: { id: "agent", label: "agent", description: null },
     setModel: (model) =>
       set((state) => ({
-        config: ConfigSchema.parse({ ...state.config, model }),
+        config: ContextSchema.parse({ ...state.config, model }),
       })),
 
     draftMessage: null,
@@ -84,7 +84,7 @@ export function createChatSessionSlice<
       }),
     updateConfig: (updates) =>
       set((state) => ({
-        config: ConfigSchema.parse({ ...state.config, ...updates }),
+        config: ContextSchema.parse({ ...state.config, ...updates }),
       })),
   });
 }

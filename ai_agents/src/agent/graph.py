@@ -8,7 +8,8 @@ from langchain.chat_models import init_chat_model
 
 from agent.config.models import GeminiModel, ModelProvider
 from agent.core.setting import get_settings
-from agent.middlewear.model_routing import ConfigSchema, ModelRoutingMiddleware
+from agent.config.context import ContextSchema
+from agent.middlewear.model_routing import ModelRoutingMiddleware
 from agent.middlewear.title_generator import ThreadTitleMiddleware
 from agent.tools.flashcard_tool import create_flashcards
 from agent.tools.lecture_retriever import (
@@ -37,7 +38,7 @@ graph = create_agent(
         ModelRoutingMiddleware(),
         ThreadTitleMiddleware(model=model),
     ],  # type: ignore
-    context_schema=ConfigSchema,
+    context_schema=ContextSchema,
     tools=[
         create_multiple_choice_questions,
         create_flashcards,

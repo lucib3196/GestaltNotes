@@ -5,7 +5,7 @@ import type {
   RequestStatus,
 } from "./types";
 import type { Thread } from "../../services";
-import type { ConfigSchema } from "./config";
+import type { ContextSchema } from "./config";
 
 export type DraftMessage = {
   text: string;
@@ -13,7 +13,7 @@ export type DraftMessage = {
 };
 
 export type ChatState = {
-  config: ConfigSchema;
+  config: ContextSchema;
   assistant: Assistant;
   draftMessage: DraftMessage | null;
   attachments: Attachment[];
@@ -21,7 +21,7 @@ export type ChatState = {
 };
 
 export type ChatActions = {
-  setModel: (model: ConfigSchema["model"]) => void;
+  setModel: (model: ContextSchema["model"]) => void;
   setAssistant: (id: Assistant) => void;
   setDraftMessage: (message: DraftMessage | null) => void;
   addAttachments: (files: File[]) => void;
@@ -30,7 +30,7 @@ export type ChatActions = {
   clearPendingPrompt: (id: string) => void;
   clearDraft: () => void;
   startNewChat: ()=>void;
-  updateConfig: (config: Partial<ConfigSchema>)=>void;
+  updateConfig: (config: Partial<ContextSchema>)=>void;
 };
 
 export type ThreadState = {

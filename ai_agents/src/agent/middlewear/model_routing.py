@@ -4,56 +4,8 @@ from typing import Awaitable, Callable
 from langchain.agents.middleware import AgentMiddleware, ModelRequest, ModelResponse
 from langchain.chat_models import init_chat_model
 from langchain_core.language_models.chat_models import BaseChatModel
-from pydantic import BaseModel, Field, model_validator
-from uuid import UUID
-from agent.config.models import MODELS_BY_PROVIDER, GeminiModel, ModelProvider
-from pydantic import Field, field_validator, model_validator
-from typing import Self
-
-
-class AgentConfiguration(BaseModel):
-    id: UUID
-    name: str | None = None
-    system_prompt: str | None = None
-    # Vectorstore Configurations
-    collection_provider: str | None = None
-    collection_name: str | None = None
-    embedding_model: str | None = None
-
-    @model_validator(mode="after")
-    def require_vectorstore_configuration(self) -> Self:
-        provided = [
-            self.collection_name is not None,
-            self.collection_provider is not None,
-            self.embedding_model is not None,
-        ]
-        if any(provided) and not all(provided):
-            raise ValueError(
-                "collection name, collection provider must all be provided together"
-            )
-        return self
-
-
-class ConfigSchema(BaseModel):
-    """Configuration for graph-based dynamic model selection."""
-
-    model_provider: ModelProvider = ModelProvider.GEMINI
-    model: GeminiModel = Field(default=GeminiModel.GEMINI_3_5_FLASH)
-    course_collection_name: str | None = None
-    embedding_model: str | None = None
-    course_name: str | None = None
-
-    @model_validator(mode="after")
-    def validate_model_matches_provider(self) -> "ConfigSchema":
-        """Validate that the configured model belongs to its provider."""
-        valid_models = MODELS_BY_PROVIDER[self.model_provider]
-
-        if self.model not in valid_models:
-            raise ValueError(
-                f"Model {self.model!r} is not valid for provider {self.model_provider!r}"
-            )
-
-        return self
+from agent.config.context import ContextSchema
+from agent.config.models import MODELS_BY_PROVIDER
 
 
 @lru_cache(maxsize=1)
@@ -86,8 +38,8 @@ class ModelRoutingMiddleware(AgentMiddleware):
 
     def wrap_model_call(  # type: ignore
         self,
-        request: ModelRequest["ConfigSchema"],
-        handler: Callable[[ModelRequest["ConfigSchema"]], ModelResponse],
+        request: ModelRequest["ContextSchema"],
+        handler: Callable[[ModelRequest["ContextSchema"]], ModelResponse],
     ) -> ModelResponse:
         """Route sync model calls through the cached model registry."""
         model_name = request.runtime.context.model
@@ -96,8 +48,8 @@ class ModelRoutingMiddleware(AgentMiddleware):
 
     async def awrap_model_call(  # type: ignore
         self,
-        request: ModelRequest["ConfigSchema"],
-        handler: Callable[[ModelRequest["ConfigSchema"]], Awaitable[ModelResponse]],
+        request: ModelRequest["ContextSchema"],
+        handler: Callable[[ModelRequest["ContextSchema"]], Awaitable[ModelResponse]],
     ) -> ModelResponse:
         """Route async model calls through the cached model registry."""
         model_name = request.runtime.context.model
