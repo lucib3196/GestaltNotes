@@ -56,16 +56,25 @@ class VectorStoreService:
             raise
         return record
 
-    async def get_config(self, vid: UUID) -> VectorStoreConfig:
-        record = await self._vs.get(vid)
+    async def get_config(self, config_id: UUID) -> VectorStoreConfig:
+        """Load a saved vector-store configuration by ID."""
+        record = await self._vs.get(config_id)
         if record is None:
-            raise LookupError(f"Vector-store configuration {vid} not found")
+            raise LookupError(f"Vector-store configuration {config_id} not found")
         return record
 
-    async def get_vs(self, vid: UUID, *, async_mode: bool = False) -> VectorStore:
-        record = await self.get_config(vid)
-        settings = get_settings()
+    async def resolve_provider_config(
+        self, config_id: UUID, *, async_mode: bool = False
+    ) -> PostgresConfig | AstraConfig:
+        """Resolve a saved vector-store record into provider settings."""
+        record = await self.get_config(config_id)
+        return self._to_provider_config(record, async_mode=async_mode)
 
+    def _to_provider_config(
+        self, record: VectorStoreConfig, *, async_mode: bool
+    ) -> PostgresConfig | AstraConfig:
+        """Combine the saved record with provider settings."""
+        settings = get_settings()
         config: PostgresConfig | AstraConfig
         if record.provider == VectorStoreProvider.POSTGRES:
             connection = settings.DATABASE_URL
@@ -91,15 +100,24 @@ class VectorStoreService:
             )
         else:
             raise ValueError(f"Unsupported vector-store provider: {record.provider}")
+        return config
 
-        api_key = settings.GOOGLE_API_KEY
+    async def build_client(
+        self, config_id: UUID, *, async_mode: bool = False
+    ) -> VectorStore:
+        """Build a vector-store client with the saved embedding model."""
+        record = await self.get_config(config_id)
+        provider_config = self._to_provider_config(record, async_mode=async_mode)
+
+        api_key = get_settings().GOOGLE_API_KEY
         if not api_key or not api_key.strip():
             raise MissingConfigError("GOOGLE_API_KEY must be configured")
+
         embeddings = build_embeddings(
             GeminiEmbeddingConfig(model=record.embedding_model),
             api_key=api_key,
         )
-        return build_vector_store(config, embeddings=embeddings)
+        return build_vector_store(provider_config, embeddings=embeddings)
 
     @staticmethod
     def normalize_name(name: str) -> str:
