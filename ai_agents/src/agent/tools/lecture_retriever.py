@@ -9,7 +9,7 @@ from langchain_core.tools import BaseTool
 from pydantic import BaseModel, Field
 
 from agent.middlewear.model_routing import ConfigSchema
-from agent.vectorstores.loader import build_course_vectorstore
+from agent.vectorstores.loader import build_vectorstore
 
 
 class ResourceArtifact(BaseModel):
@@ -111,7 +111,7 @@ def _build_course_notes_tool(
                 "I can still help with general questions.",
                 None,
             )
-        vector_store = build_course_vectorstore(
+        vector_store = build_vectorstore(
             collection_name=context.course_collection_name,
             embedding_model=context.embedding_model,
         )

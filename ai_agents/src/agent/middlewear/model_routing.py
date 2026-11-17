@@ -5,8 +5,33 @@ from langchain.agents.middleware import AgentMiddleware, ModelRequest, ModelResp
 from langchain.chat_models import init_chat_model
 from langchain_core.language_models.chat_models import BaseChatModel
 from pydantic import BaseModel, Field, model_validator
-
+from uuid import UUID
 from agent.config.models import MODELS_BY_PROVIDER, GeminiModel, ModelProvider
+from pydantic import Field, field_validator, model_validator
+from typing import Self
+
+
+class AgentConfiguration(BaseModel):
+    id: UUID
+    name: str | None = None
+    system_prompt: str | None = None
+    # Vectorstore Configurations
+    collection_provider: str | None = None
+    collection_name: str | None = None
+    embedding_model: str | None = None
+
+    @model_validator(mode="after")
+    def require_vectorstore_configuration(self) -> Self:
+        provided = [
+            self.collection_name is not None,
+            self.collection_provider is not None,
+            self.embedding_model is not None,
+        ]
+        if any(provided) and not all(provided):
+            raise ValueError(
+                "collection name, collection provider must all be provided together"
+            )
+        return self
 
 
 class ConfigSchema(BaseModel):

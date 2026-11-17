@@ -31,7 +31,7 @@ def test_tools_search_selected_course_and_preserve_artifacts(
     store = Mock()
     store.search.return_value = docs
     factory = Mock(return_value=store)
-    monkeypatch.setattr(lecture_retriever, "build_course_vectorstore", factory)
+    monkeypatch.setattr(lecture_retriever, "build_vectorstore", factory)
     model = Mock()
     model.invoke.return_value = SimpleNamespace(text="Summary")
     runtime = SimpleNamespace(
@@ -70,7 +70,7 @@ def test_tools_search_selected_course_and_preserve_artifacts(
 )
 def test_no_selected_course_does_not_search(monkeypatch, builder):
     factory = Mock()
-    monkeypatch.setattr(lecture_retriever, "build_course_vectorstore", factory)
+    monkeypatch.setattr(lecture_retriever, "build_vectorstore", factory)
     model = Mock()
     tool = builder(summary_model=model)
     content, artifact = tool.func(query="topic", runtime=SimpleNamespace(context=None))
