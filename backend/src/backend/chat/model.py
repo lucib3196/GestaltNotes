@@ -174,7 +174,7 @@ class VectorstoreConfigBase(SQLModel):
         description="Where the vectorstore is being hosted. Defaults to postgress",
         default=VectorStoreProvider.POSTGRES,
     )
-    status: VectorStoreStatus
+    status: VectorStoreStatus = VectorStoreStatus.PENDING
 
 
 class VectorStoreConfigUpdate(SQLModel):

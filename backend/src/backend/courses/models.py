@@ -109,6 +109,7 @@ class Course(CourseBase, table=True):
         back_populates="enrolled_courses",
         link_model=CourseEnrollment,
     )
+    vectorstore: "CourseVectorStore" = Relationship(back_populates="course")
 
     notes: list["CourseNote"] = Relationship(back_populates="course")
 
@@ -445,6 +446,7 @@ class CourseVectorStore(CourseVectorStoreBase, table=True):
             nullable=False,
         ),
     )
+    
 
     course: "Course" = Relationship(back_populates="vectorstore")
 
