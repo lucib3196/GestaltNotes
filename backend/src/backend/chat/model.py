@@ -204,7 +204,7 @@ class AgentConfiguration(SQLModel, table=True):
 
     id: UUID = Field(default_factory=uuid4, primary_key=True)
     name: str
-    system_prompt_id: UUID|None = Field(foreign_key="prompts.id", nullable=True)
+    system_prompt_id: UUID | None = Field(foreign_key="prompts.id", nullable=True)
     vectorstore_config_id: UUID | None = Field(
         default=None,
         foreign_key="vectorstore_config.id",

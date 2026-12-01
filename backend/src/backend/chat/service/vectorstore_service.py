@@ -24,6 +24,7 @@ from backend.chat.model import (
 )
 from backend.core import get_settings
 from backend.core.exceptions import MissingConfigError
+from typing import Dict, Any
 
 
 class VectorStoreRepo(Repository[VectorStoreConfig, VectorStoreConfigUpdate]):
@@ -40,6 +41,17 @@ class VectorStoreService:
 
     async def create(self, data: VectorstoreConfigBase) -> VectorStoreConfig:
         """Save the vector-store configuration."""
+        try:
+            record = await self.stage_create(record)
+            self._session.commit()
+            return record
+        except Exception:
+            self._session.rollback()
+            raise
+        return record
+
+    async def stage_create(self, data: VectorstoreConfigBase) -> VectorStoreConfig:
+        """Stage the create for the vector-store configuration."""
         record = VectorStoreConfig.model_validate(
             data,
             update={
@@ -48,27 +60,43 @@ class VectorStoreService:
                 "status": VectorStoreStatus.READY,
             },
         )
-        try:
-            await self._vs.create(record)
-            self._session.commit()
-        except Exception:
-            self._session.rollback()
-            raise
-        return record
+        return await self._vs.create(record)
 
-    async def get_config(self, config_id: UUID) -> VectorStoreConfig:
+    async def get(self, config_id: UUID) -> VectorStoreConfig:
         """Load a saved vector-store configuration by ID."""
         record = await self._vs.get(config_id)
         if record is None:
             raise LookupError(f"Vector-store configuration {config_id} not found")
         return record
 
+    async def delete(self, config_id: UUID) -> Dict[str, Any]:
+        vs_config = self.get(config_id)
+        vs = await self.build_client(config_id)
+   
+
     async def resolve_provider_config(
-        self, config_id: UUID, *, async_mode: bool = False
+        self, config_id: UUID, *, async_mode: bool = True
     ) -> PostgresConfig | AstraConfig:
         """Resolve a saved vector-store record into provider settings."""
         record = await self.get_config(config_id)
         return self._to_provider_config(record, async_mode=async_mode)
+
+    async def build_client(
+        self, config_id: UUID, *, async_mode: bool = False
+    ) -> VectorStore:
+        """Build a vector-store client with the saved embedding model."""
+        record = await self.get_config(config_id)
+        provider_config = self._to_provider_config(record, async_mode=async_mode)
+
+        api_key = get_settings().GOOGLE_API_KEY
+        if not api_key or not api_key.strip():
+            raise MissingConfigError("GOOGLE_API_KEY must be configured")
+
+        embeddings = build_embeddings(
+            GeminiEmbeddingConfig(model=record.embedding_model),
+            api_key=api_key,
+        )
+        return build_vector_store(provider_config, embeddings=embeddings)
 
     def _to_provider_config(
         self, record: VectorStoreConfig, *, async_mode: bool
@@ -101,23 +129,6 @@ class VectorStoreService:
         else:
             raise ValueError(f"Unsupported vector-store provider: {record.provider}")
         return config
-
-    async def build_client(
-        self, config_id: UUID, *, async_mode: bool = False
-    ) -> VectorStore:
-        """Build a vector-store client with the saved embedding model."""
-        record = await self.get_config(config_id)
-        provider_config = self._to_provider_config(record, async_mode=async_mode)
-
-        api_key = get_settings().GOOGLE_API_KEY
-        if not api_key or not api_key.strip():
-            raise MissingConfigError("GOOGLE_API_KEY must be configured")
-
-        embeddings = build_embeddings(
-            GeminiEmbeddingConfig(model=record.embedding_model),
-            api_key=api_key,
-        )
-        return build_vector_store(provider_config, embeddings=embeddings)
 
     @staticmethod
     def normalize_name(name: str) -> str:

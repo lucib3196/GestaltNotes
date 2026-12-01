@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from gestalt_models import FlowDiagram
+from gestalt_models.structured_output import FlowDiagram
 from langchain.tools import ToolRuntime, tool
 from pydantic import Field
 
