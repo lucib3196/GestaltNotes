@@ -50,7 +50,11 @@ async def run(path: Path, apply: bool) -> int:
                     existing = await accounts.get_account_by_email(email=email)
                     if existing:
                         if apply:
-                            accounts.reset_password(existing.id, new_password=email)
+                            accounts.reset_password(
+                                existing.id,
+                                new_password=email,
+                                force_password_reset=True,
+                            )
                             print(f"PASSWORD RESET: {email}")
                             counts["password_reset"] += 1
                         else:
