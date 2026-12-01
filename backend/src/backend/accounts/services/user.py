@@ -249,10 +249,10 @@ class AccountService:
         except Exception as e:
             raise FirebaseAuthError(f"Failed to delete firebase user {e}") from e
 
-    def reset_password(self, user_id: ID, new_password: str) -> None:
+    def reset_password(self, user_id: ID, new_password: str, force_password_reset:bool = False) -> None:
         try:
-            auth.update_user(uid=str(user_id), password=new_password)
-            auth.set_custom_user_claims(str(user_id), {"force_password_reset": False})
+            auth.update_user(uid=str(user_id), password=new_password,)
+            auth.set_custom_user_claims(str(user_id), {"force_password_reset": force_password_reset})
         except Exception as e:
             raise FirebaseAuthError(f"Failed to reset Firebase password {e}") from e
 
