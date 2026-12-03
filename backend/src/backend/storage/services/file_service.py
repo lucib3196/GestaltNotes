@@ -4,12 +4,13 @@ from time import perf_counter
 from uuid import UUID
 
 from object_store import BlobMetadata, BlobStorage, BlobUploadData
-from object_store.exceptions import BlobStorageDeleteError
+from object_store.exceptions import BlobAlreadyExistsError, BlobStorageDeleteError
 from sqlmodel import Session, select
 
 from backend.accounts.models import User
 from backend.core.logger import logger
 from backend.storage.exceptions import (
+    FileAlreadyExistsError,
     FileNotFoundError,
     FileServiceCreateError,
     FileServiceDeletionError,
@@ -31,43 +32,90 @@ class FileService:
     async def create_file(
         self,
         owner: User | UUID,
-        filename: str,
+        *,
+        storage_key: str,
+        original_name: str,
         data: BlobUploadData,
         content_type: str | None = None,
     ) -> File:
-        """Upload blob data and persist the matching file metadata."""
+        """Upload a new blob and commit its file record."""
+        file = None
         try:
-            file = await self.stage_file(owner, filename, data, content_type)
+            file = await self.stage_file(
+                owner,
+                storage_key=storage_key,
+                original_name=original_name,
+                data=data,
+                content_type=content_type,
+            )
             self._session.commit()
             return file
-        except Exception as e:
+        except BaseException as exc:
             self._session.rollback()
-            with contextlib.suppress(BlobStorageDeleteError):
-                await self._storage.delete(filename)
-            raise FileServiceCreateError(f"Failed to create file '{filename}'") from e
+            if file is not None:
+                await self._cleanup_failed_stage(storage_key)
+            if isinstance(exc, FileServiceCreateError) or not isinstance(
+                exc, Exception
+            ):
+                raise
+            raise FileServiceCreateError(
+                f"Failed to create file at '{storage_key}'"
+            ) from exc
 
     async def stage_file(
         self,
         owner: User | UUID,
-        filename: str,
+        *,
+        storage_key: str,
+        original_name: str,
         data: BlobUploadData,
         content_type: str | None = None,
     ) -> File:
-        """Upload the blob and stage its file record without committing."""
+        """Upload a new blob and stage its file record in the current session.
+
+        Args:
+            owner: The user or user ID that will own the file record.
+            storage_key: The exact destination key in the configured storage bucket,
+                including any prefix, such as "feedback/123/456/screenshot.png".
+            original_name: The user-facing filename saved in the file record,
+                such as "screenshot.png".
+            data: The file content to upload.
+            content_type: The optional MIME type, such as "image/png".
+
+        Returns:
+            The staged file record. The caller owns the database commit and
+            must clean up the uploaded blob if a later step rolls back.
+
+        Raises:
+            FileAlreadyExistsError: A blob already exists at the storage key.
+            FileServiceCreateError: The upload or file record creation failed.
+        """
+        uploaded = False
         try:
-            await self._storage.upload(filename, data, content_type)
-            metadata = await self._storage.get_metadata(filename)
-            file_record = File(
-                owner_id=self._resolve_user_id(owner),
-                original_name=self._resolve_filename(filename),
-                storage_key=filename,
-                content_type=metadata.content_type or content_type,
-                size_bytes=metadata.size,
+            await self._storage.upload(storage_key, data, content_type, overwrite=False)
+            uploaded = True
+            metadata = await self._storage.get_metadata(storage_key)
+            return await self._repo.create(
+                File(
+                    owner_id=self._resolve_user_id(owner),
+                    original_name=self._resolve_filename(original_name),
+                    storage_key=storage_key,
+                    content_type=metadata.content_type or content_type,
+                    size_bytes=metadata.size,
+                )
             )
-            return await self._repo.create(file_record)
-        except Exception as e:
-            await self._cleanup_failed_stage(filename)
-            raise FileServiceCreateError(f"Failed to create file '{filename}'") from e
+        except BlobAlreadyExistsError as exc:
+            raise FileAlreadyExistsError(
+                f"Storage key '{storage_key}' already exists"
+            ) from exc
+        except BaseException as exc:
+            if uploaded:
+                await self._cleanup_failed_stage(storage_key)
+            if not isinstance(exc, Exception):
+                raise
+            raise FileServiceCreateError(
+                f"Failed to create file at '{storage_key}'"
+            ) from exc
 
     async def delete_file(self, file_id: UUID) -> None:
         """Commit deletion of the file record, then delete its blob."""
