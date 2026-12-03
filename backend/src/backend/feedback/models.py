@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel
+from pydantic import AwareDatetime, BaseModel
 from sqlalchemy import DateTime, Enum, Text
 from sqlmodel import Field, SQLModel
 
@@ -91,12 +91,22 @@ class Feedback(FeedbackTimestamps, table=True):
     allow_follow_up: bool = False
 
 
-class FeedbackRead(FeedbackCreate):
+class FeedbackFilters(BaseModel):
+    category: FeedbackCategory | None = None
+    status: FeedbackStatus | None = None
+    updated_from: AwareDatetime | None = None
+    updated_before: AwareDatetime | None = None
+
+
+class FeedbackSummary(FeedbackCreate):
     id: UUID
     user_id: UUID
     status: FeedbackStatus
     created_at: datetime
     updated_at: datetime
+
+
+class FeedbackRead(FeedbackSummary):
     attachments: list[FeedbackUploadRead] = Field(default_factory=list)
 
 
