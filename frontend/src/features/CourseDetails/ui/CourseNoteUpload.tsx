@@ -51,7 +51,9 @@ export default function CourseNoteUpload({ onUploaded }: Props) {
       try {
         await onUploaded();
       } catch {
-        setError("Could not refresh course materials. Try refreshing the list.");
+        setError(
+          "Could not refresh course materials. Try refreshing the list.",
+        );
       } finally {
         uploadInProgress.current = false;
         setUploading(false);
@@ -65,8 +67,6 @@ export default function CourseNoteUpload({ onUploaded }: Props) {
       aria-busy={uploading}
       className="space-y-4 text-text"
     >
-      
-
       <FileUpload
         variant="dropzone"
         multiple

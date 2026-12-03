@@ -26,7 +26,7 @@ function CourseDetailsContent({ student }: { student: boolean }) {
     (state) => state.setSelectedCourse,
   );
   const { course, loading, error, refetch } = useGetCourse(courseId, student);
-  const materials = useCourseMaterials();
+  const materials = useCourseMaterials(courseId);
   const [showUpload, setShowUpload] = useState<boolean>(false);
 
   useEffect(() => {

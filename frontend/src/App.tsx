@@ -10,12 +10,14 @@ import { Navigate } from "react-router-dom";
 import AppLayout from "./layout/AppLayout";
 import { CourseDetails } from "./features/CourseDetails";
 import StudentCourses from "./features/StudentCourses/StudentCourses";
-import CourseManagement from "./features/CourseManagement/CourseManagement";
+import EducatorCourseLayout from "./features/EducatorWorkspace/layout/EducatorCourseLayout";
 import ChatPage from "./features/Chat/ChatWorkspace";
 import {
   AnnouncementDashboard,
   AnnouncementInbox,
 } from "./features/announcements";
+import EnrollmentView from "./features/EducatorWorkspace/views/EnrollmentView";
+import CourseManagement from "./features/CourseManagement/CourseManagement";
 function App() {
   return (
     <BrowserRouter>
@@ -53,7 +55,10 @@ function App() {
 
             <Route element={<RoleRedirect allow={["student"]} />}>
               <Route path="/student/courses" element={<StudentCourses />} />
-              <Route path="/student/courses/:courseId" element={<CourseDetails student />} />
+              <Route
+                path="/student/courses/:courseId"
+                element={<CourseDetails student />}
+              />
             </Route>
 
             <Route element={<RoleRedirect allow={["educator"]} />}>
@@ -61,12 +66,12 @@ function App() {
                 path="/educator"
                 element={<Navigate to="/educator/courses" replace />}
               />
-
               <Route path="/educator/courses" element={<CourseManagement />} />
               <Route
                 path="/educator/courses/:courseId"
-                element={<CourseDetails />}
-              />
+                element={<EducatorCourseLayout />}
+              >
+              </Route>
             </Route>
           </Route>
 
