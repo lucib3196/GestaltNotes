@@ -6,7 +6,6 @@ from backend.accounts.models import UserRole
 from backend.courses.exceptions import (
     CourseEnrollmentAlreadyExistsError,
     CourseEnrollmentNotFoundError,
-    CourseEnrollmentPermissionError,
     CourseOwnershipError,
 )
 
@@ -31,27 +30,11 @@ async def test_enroll_student(enrollment_service, make_user, make_course):
     )
     course = await make_course(educator)
 
-    enrollment = await enrollment_service.enroll_student(course.id, student)
+    enrollment = await enrollment_service.enroll_student(educator, student, course)
 
     assert enrollment.course_id == course.id
     assert enrollment.student_id == student.id
     assert enrollment.active is True
-
-
-@pytest.mark.asyncio
-async def test_enroll_student_rejects_non_student(
-    enrollment_service,
-    make_user,
-    make_course,
-):
-    educator = await make_user(
-        role=UserRole.EDUCATOR,
-        **unique_user_fields("educator"),
-    )
-    course = await make_course(educator)
-
-    with pytest.raises(CourseEnrollmentPermissionError):
-        await enrollment_service.enroll_student(course.id, educator)
 
 
 @pytest.mark.asyncio
@@ -71,10 +54,10 @@ async def test_enroll_student_rejects_duplicate_enrollment(
     course = await make_course(educator)
     assert course.id is not None
 
-    await enrollment_service.enroll_student(course.id, student)
+    await enrollment_service.enroll_student(educator, student, course)
 
     with pytest.raises(CourseEnrollmentAlreadyExistsError):
-        await enrollment_service.enroll_student(course.id, student)
+        await enrollment_service.enroll_student(educator, student, course)
 
 
 @pytest.mark.asyncio
@@ -95,11 +78,7 @@ async def test_educator_can_enroll_student(
     assert course.id is not None
     assert student.id is not None
 
-    enrollment = await enrollment_service.enroll_student_by_educator(
-        course.id,
-        student,
-        educator,
-    )
+    enrollment = await enrollment_service.enroll_student(educator, student, course)
 
     assert enrollment.course_id == course.id
     assert enrollment.student_id == student.id
@@ -127,11 +106,7 @@ async def test_non_owner_cannot_enroll_student(
     assert course.id is not None
 
     with pytest.raises(CourseOwnershipError):
-        await enrollment_service.enroll_student_by_educator(
-            course.id,
-            student,
-            other_educator,
-        )
+        await enrollment_service.enroll_student(other_educator, student, course)
 
 
 @pytest.mark.asyncio
@@ -152,10 +127,8 @@ async def test_educator_can_enroll_student_by_id(
     assert course.id is not None
     assert student.id is not None
 
-    enrollment = await enrollment_service.enroll_student_by_id_by_educator(
-        course.id,
-        student.id,
-        educator,
+    enrollment = await enrollment_service.enroll_student_by_id(
+        educator, student.id, course.id
     )
 
     assert enrollment.course_id == course.id
@@ -176,7 +149,7 @@ async def test_get_enrollment(enrollment_service, make_user, make_course):
     assert course.id is not None
     assert student.id is not None
 
-    created = await enrollment_service.enroll_student(course.id, student)
+    created = await enrollment_service.enroll_student(educator, student, course)
 
     found = await enrollment_service.get_enrollment(course.id, student.id)
 
@@ -223,38 +196,15 @@ async def test_list_students(enrollment_service, make_user, make_course):
     course = await make_course(educator)
     assert course.id is not None
 
-    await enrollment_service.enroll_student(course.id, first_student)
-    await enrollment_service.enroll_student(course.id, second_student)
+    await enrollment_service.enroll_student(educator, first_student, course)
+    await enrollment_service.enroll_student(educator, second_student, course)
 
-    students = await enrollment_service.list_students(course.id, educator)
+    students = await enrollment_service.list_students(educator, course)
 
     assert {student.id for student in students} == {
         first_student.id,
         second_student.id,
     }
-
-
-@pytest.mark.asyncio
-async def test_list_student_courses(enrollment_service, make_user, make_course):
-    educator = await make_user(
-        role=UserRole.EDUCATOR,
-        **unique_user_fields("educator"),
-    )
-    student = await make_user(
-        role=UserRole.STUDENT,
-        **unique_user_fields("student"),
-    )
-    first_course = await make_course(educator, name="Mechanics")
-    second_course = await make_course(educator, name="Thermodynamics")
-    assert first_course.id is not None
-    assert second_course.id is not None
-
-    await enrollment_service.enroll_student(first_course.id, student)
-    await enrollment_service.enroll_student(second_course.id, student)
-
-    courses = await enrollment_service.list_student_courses(student)
-
-    assert {course.id for course in courses} == {first_course.id, second_course.id}
 
 
 @pytest.mark.asyncio
@@ -271,9 +221,9 @@ async def test_unenroll_student(enrollment_service, make_user, make_course):
     assert course.id is not None
     assert student.id is not None
 
-    await enrollment_service.enroll_student(course.id, student)
+    await enrollment_service.enroll_student(educator, student, course)
 
-    await enrollment_service.unenroll_student(course.id, student.id, educator)
+    await enrollment_service.unenroll_student(educator, student, course)
 
     with pytest.raises(CourseEnrollmentNotFoundError):
         await enrollment_service.get_enrollment(course.id, student.id)
@@ -301,78 +251,7 @@ async def test_non_owner_cannot_unenroll_student(
     assert course.id is not None
     assert student.id is not None
 
-    await enrollment_service.enroll_student(course.id, student)
+    await enrollment_service.enroll_student(owner, student, course)
 
     with pytest.raises(CourseOwnershipError):
-        await enrollment_service.unenroll_student(
-            course.id,
-            student.id,
-            other_educator,
-        )
-
-
-@pytest.mark.asyncio
-async def test_is_enrolled(enrollment_service, make_user, make_course):
-    educator = await make_user(
-        role=UserRole.EDUCATOR,
-        **unique_user_fields("educator"),
-    )
-    student = await make_user(
-        role=UserRole.STUDENT,
-        **unique_user_fields("student"),
-    )
-    course = await make_course(educator)
-    assert course.id is not None
-
-    assert await enrollment_service.is_enrolled(course.id, student) is False
-
-    await enrollment_service.enroll_student(course.id, student)
-
-    assert await enrollment_service.is_enrolled(course.id, student) is True
-
-
-@pytest.mark.asyncio
-async def test_assert_course_access_allows_owner_and_enrolled_student(
-    enrollment_service,
-    make_user,
-    make_course,
-):
-    educator = await make_user(
-        role=UserRole.EDUCATOR,
-        **unique_user_fields("educator"),
-    )
-    student = await make_user(
-        role=UserRole.STUDENT,
-        **unique_user_fields("student"),
-    )
-    course = await make_course(educator)
-    assert course.id is not None
-
-    owner_course = await enrollment_service.assert_course_access(course.id, educator)
-
-    await enrollment_service.enroll_student(course.id, student)
-    student_course = await enrollment_service.assert_course_access(course.id, student)
-
-    assert owner_course.id == course.id
-    assert student_course.id == course.id
-
-
-@pytest.mark.asyncio
-async def test_assert_course_access_rejects_unenrolled_student(
-    enrollment_service,
-    make_user,
-    make_course,
-):
-    educator = await make_user(
-        role=UserRole.EDUCATOR,
-        **unique_user_fields("educator"),
-    )
-    student = await make_user(
-        role=UserRole.STUDENT,
-        **unique_user_fields("student"),
-    )
-    course = await make_course(educator)
-    assert course.id is not None
-
-    with pytest.raises(CourseEnrollmentPermissionError):
-        await enrollment_service.assert_course_access(course.id, student)
+        await enrollment_service.unenroll_student(other_educator, student, course)

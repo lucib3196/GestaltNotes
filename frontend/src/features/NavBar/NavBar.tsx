@@ -96,6 +96,7 @@ export default function NavBar({ items }: NavBarProps) {
   const role = userData?.roles ?? [];
   const isEducator = role.includes("educator");
   const { courses, loading: coursesLoading, error: coursesError, refetch } = useFetchMyCourses(isEducator);
+  const isStudent = role.includes("student");
   const courseNavigation: DropDownNavRoute = {
     type: "dropdown",
     label: "My courses",
@@ -110,6 +111,7 @@ export default function NavBar({ items }: NavBarProps) {
   };
   const visibleItems = items.filter((item) => canAccessRoute(item, user, role));
   if (user && isEducator) visibleItems.push(courseNavigation);
+  if (user && isStudent) visibleItems.push({ type: "route", label: "Enrolled courses", to: "/student/courses" });
 
   return (
     <Disclosure

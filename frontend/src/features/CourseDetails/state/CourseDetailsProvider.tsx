@@ -1,15 +1,16 @@
 import { useState, type ReactNode } from "react";
 import { createCourseDetailsStore } from "./store";
 import { CourseDetailsContext } from "./context";
+import type { Course } from "../../../services/courses";
 
 export function CourseDetailsProvider({
-  courseId,
+  course,
   children,
 }: {
-  courseId: string;
+  course: Course,
   children: ReactNode;
 }) {
-  const [store] = useState(() => createCourseDetailsStore(courseId));
+  const [store] = useState(() => createCourseDetailsStore(course));
 
   return (
     <CourseDetailsContext.Provider value={store}>

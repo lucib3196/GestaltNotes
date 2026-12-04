@@ -11,12 +11,14 @@ import {
 import { Navigate } from "react-router-dom";
 import AppLayout from "./layout/AppLayout";
 import { CourseDetails } from "./features/CourseDetails";
-import CourseManagement from "./features/CourseManagement/CourseManagement";
+import StudentCourses from "./features/StudentCourses/StudentCourses";
+import EducatorCourseLayout from "./features/EducatorWorkspace/layout/EducatorCourseLayout";
 import ChatPage from "./features/Chat/ChatWorkspace";
 import {
   AnnouncementDashboard,
   AnnouncementInbox,
 } from "./features/announcements";
+import CourseManagement from "./features/CourseManagement/CourseManagement";
 const FeedbackPage = lazy(() => import("./features/feedback/FeedbackPage"));
 const AdminFeedbackPage = lazy(() => import("./features/feedback/AdminFeedbackPage"));
 
@@ -53,17 +55,25 @@ function App() {
               <Route path="/homework" element={<HomeworkNotes />} /> */}
             </Route>
 
+            <Route element={<RoleRedirect allow={["student"]} />}>
+              <Route path="/student/courses" element={<StudentCourses />} />
+              <Route
+                path="/student/courses/:courseId"
+                element={<CourseDetails student />}
+              />
+            </Route>
+
             <Route element={<RoleRedirect allow={["educator"]} />}>
               <Route
                 path="/educator"
                 element={<Navigate to="/educator/courses" replace />}
               />
-
               <Route path="/educator/courses" element={<CourseManagement />} />
               <Route
                 path="/educator/courses/:courseId"
-                element={<CourseDetails />}
-              />
+                element={<EducatorCourseLayout />}
+              >
+              </Route>
             </Route>
           </Route>
 

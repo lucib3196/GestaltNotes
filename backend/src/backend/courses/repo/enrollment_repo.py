@@ -1,10 +1,12 @@
+import backend.accounts.models
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlmodel import Session, select
+from sqlmodel import Session, select, col
 
 from backend.courses.exceptions import CourseEnrollmentNotFoundError
 from backend.courses.models import CourseEnrollment, CourseEnrollmentUpdate
+from backend.accounts.models import User
 
 
 class EnrollmentRepo:
@@ -81,3 +83,11 @@ class EnrollmentRepo:
         return self._session.exec(
             select(CourseEnrollment).where(CourseEnrollment.course_id == course_id)
         ).all()
+
+    async def list_students(self, course_id: UUID) -> Sequence[User]:
+        stmt = (
+            select(User)
+            .join(CourseEnrollment, col(CourseEnrollment.student_id) == col(User.id))
+            .where(col(CourseEnrollment.course_id) == course_id)
+        )
+        return self._session.exec(stmt).all()

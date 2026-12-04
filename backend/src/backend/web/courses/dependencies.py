@@ -26,7 +26,8 @@ from backend.courses.service.course_note_processing_service import (
 )
 from backend.courses.service.course_note_service import CourseNoteService
 from backend.courses.service.document_builder import NoteBlockDocumentBuilder
-from backend.courses.service.enrollment_service import CourseEnrollmentService
+from backend.courses.service.enrolled_course_read import EnrolledCourseReadService
+from backend.courses.service.enrollment_management import EnrollmentManagement
 from backend.courses.service.note_block_service import NoteBlockService
 from backend.courses.vector_store.course_vector_store_service import (
     CourseVectorStoreService,
@@ -100,18 +101,29 @@ def get_course_access(session: SessionDep) -> CourseManagementService:
 
 CourseAccessDep = Annotated[CourseManagementService, Depends(get_course_access)]
 
+
+def get_enrolled_course_read_service(session: SessionDep) -> EnrolledCourseReadService:
+    """Build course reads for actively enrolled users."""
+    return EnrolledCourseReadService(session)
+
+
+EnrolledCourseReadServiceDep = Annotated[
+    EnrolledCourseReadService, Depends(get_enrolled_course_read_service)
+]
+
+
 # ---------------------------------------------------------------------------
 # Enrollment service
 # ---------------------------------------------------------------------------
 
 
-def get_enrollment_service(session: SessionDep) -> CourseEnrollmentService:
+def get_enrollment_manager(session: SessionDep) -> EnrollmentManagement:
     """Build enrollment operations using the request session."""
-    return CourseEnrollmentService(session)
+    return EnrollmentManagement(session)
 
 
-CourseEnrollmentServiceDep = Annotated[
-    CourseEnrollmentService, Depends(get_enrollment_service)
+EnrollmentManagementDep = Annotated[
+    EnrollmentManagement, Depends(get_enrollment_manager)
 ]
 
 # ---------------------------------------------------------------------------
