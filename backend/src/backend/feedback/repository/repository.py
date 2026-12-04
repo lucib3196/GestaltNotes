@@ -27,6 +27,17 @@ class FeedbackRepository(Repository[Feedback, Feedback]):
             statement = statement.where(col(Feedback.category) == filters.category)
         if filters.status is not None:
             statement = statement.where(col(Feedback.status) == filters.status)
+        if filters.created_from is not None:
+            statement = statement.where(
+                col(Feedback.created_at) >= filters.created_from
+            )
+        if filters.created_before is not None:
+            statement = statement.where(
+                col(Feedback.created_at) < filters.created_before
+            )
+        if filters.addressed is not None:
+            addressed = col(Feedback.status).in_(["reviewed", "linked", "dismissed"])
+            statement = statement.where(addressed if filters.addressed else ~addressed)
         if filters.updated_from is not None:
             statement = statement.where(
                 col(Feedback.updated_at) >= filters.updated_from

@@ -39,3 +39,34 @@ async def test_get_feedback_by_user_rejects_non_owner(feedback_dependencies):
         await service.get_feedback_by_user(uuid4(), feedback.id)
 
     session.exec.assert_not_called()
+
+
+async def test_delete_rejects_non_owner_without_mutation(feedback_dependencies):
+    service, session, repository = feedback_dependencies
+    feedback = Feedback(user_id=uuid4(), description="Private")
+    repository.get.return_value = feedback
+    with pytest.raises(ValueError, match="Feedback not found"):
+        await service.delete_by_user(uuid4(), feedback.id)
+    session.delete.assert_not_called()
+    session.commit.assert_not_called()
+
+
+async def test_delete_removes_owned_feedback(feedback_dependencies):
+    service, session, repository = feedback_dependencies
+    feedback = Feedback(user_id=uuid4(), description="Disposable")
+    repository.get.return_value = feedback
+    session.exec.return_value.all.return_value = []
+    await service.delete_by_user(feedback.user_id, feedback.id)
+    session.delete.assert_called_once_with(feedback)
+    session.commit.assert_called_once()
+
+
+async def test_delete_rolls_back_when_database_commit_fails(feedback_dependencies):
+    service, session, repository = feedback_dependencies
+    feedback = Feedback(user_id=uuid4(), description="Disposable")
+    repository.get.return_value = feedback
+    session.exec.return_value.all.return_value = []
+    session.commit.side_effect = RuntimeError("Commit failed")
+    with pytest.raises(RuntimeError, match="Commit failed"):
+        await service.delete_by_user(feedback.user_id, feedback.id)
+    session.rollback.assert_called_once()

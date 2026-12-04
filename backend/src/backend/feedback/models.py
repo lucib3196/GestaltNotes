@@ -94,6 +94,9 @@ class Feedback(FeedbackTimestamps, table=True):
 class FeedbackFilters(BaseModel):
     category: FeedbackCategory | None = None
     status: FeedbackStatus | None = None
+    created_from: AwareDatetime | None = None
+    created_before: AwareDatetime | None = None
+    addressed: bool | None = None
     updated_from: AwareDatetime | None = None
     updated_before: AwareDatetime | None = None
 

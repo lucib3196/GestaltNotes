@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Generator, Sequence
 from contextlib import contextmanager, suppress
 from pathlib import Path
@@ -10,6 +11,7 @@ from backend.feedback.models import (
     Feedback,
     FeedbackAttachmentLink,
     FeedbackCreate,
+    FeedbackIssueLink,
     FeedbackRead,
     FeedbackUpload,
     FeedbackUploadRead,
@@ -83,6 +85,40 @@ class FeedbackService:
         if feedback.user_id != user_id:
             raise ValueError("Cannot read feedback owned by another user")
         return self._read_with_attachments(feedback)
+
+    async def delete_by_user(self, user_id: UUID, feedback_id: UUID) -> None:
+        feedback = await self._get_required(feedback_id)
+        if feedback.user_id != user_id:
+            raise ValueError("Feedback not found")
+        files = self._session.exec(
+            select(File)
+            .join(FeedbackAttachmentLink, FeedbackAttachmentLink.file_id == File.id)
+            .where(FeedbackAttachmentLink.feedback_id == feedback_id)
+        ).all()
+        with self._commit_or_rollback():
+            for link in self._session.exec(
+                select(FeedbackAttachmentLink).where(
+                    FeedbackAttachmentLink.feedback_id == feedback_id
+                )
+            ).all():
+                self._session.delete(link)
+            for link in self._session.exec(
+                select(FeedbackIssueLink).where(
+                    FeedbackIssueLink.feedback_id == feedback_id
+                )
+            ).all():
+                self._session.delete(link)
+            self._session.flush()
+            for file in files:
+                await self._files.stage_delete_file(file.id)
+            self._session.delete(feedback)
+        for file in files:
+            try:
+                await self._files.delete_blob(file.storage_key)
+            except BlobStorageDeleteError:
+                logging.getLogger(__name__).exception(
+                    "Feedback blob cleanup failed: %s", file.id
+                )
 
     async def _get_required(self, feedback_id: UUID) -> Feedback:
         feedback = await self._feedback.get(feedback_id)
