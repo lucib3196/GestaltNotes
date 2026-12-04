@@ -104,9 +104,7 @@ class ThreadService:
         thread = await self.assert_thread_owner(user_id, thread_id)
         remote_id = str(thread.id)
         try:
-            self.session.exec(
-                delete(Message).where(Message.thread_id == thread.id)
-            )  # type: ignore
+            self.session.exec(delete(Message).where(Message.thread_id == thread.id))  # type: ignore
             self.session.exec(delete(Thread).where(Thread.id == thread.id))  # type: ignore
             self.session.flush()
         except SQLAlchemyError as exc:
