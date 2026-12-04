@@ -37,7 +37,8 @@ async def test_stage_file_does_not_persist(file_service, file_owner, db_session)
 
     file = await file_service.stage_file(
         file_owner,
-        filename=key,
+        storage_key=key,
+        original_name="note.md",
         data=content,
         content_type="text/markdown",
     )
@@ -60,7 +61,8 @@ async def test_file_service_creates_file_in_storage_and_database(
     try:
         file = await file_service.create_file(
             owner=file_owner,
-            filename=key,
+            storage_key=key,
+            original_name="note.md",
             data=content,
             content_type="text/markdown",
         )
@@ -94,7 +96,8 @@ async def test_file_service_replaces_file_contents_and_metadata(
     try:
         file = await file_service.create_file(
             owner=file_owner,
-            filename=key,
+            storage_key=key,
+            original_name="replace.md",
             data=original,
             content_type="text/markdown",
         )
@@ -129,7 +132,8 @@ async def test_file_service_renames_file_in_storage_and_database(
     try:
         file = await file_service.create_file(
             owner=file_owner,
-            filename=key,
+            storage_key=key,
+            original_name="old-name.md",
             data=content,
             content_type="text/markdown",
         )
@@ -160,7 +164,8 @@ async def test_file_service_deletes_file_from_storage_and_database(
 
     file = await file_service.create_file(
         owner=file_owner,
-        filename=key,
+        storage_key=key,
+        original_name="delete.md",
         data=content,
         content_type="text/plain",
     )
