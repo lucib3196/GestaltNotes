@@ -1,74 +1,43 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { useLoadEnrollments } from "../hooks";
-import type {
-  EnrollmentStudent,
-  EnrollmentSummary,
-} from "../../../services/enrollments";
-
+import type { EnrollmentStudent } from "../../../services/enrollments";
 
 export default function EnrollmentView() {
   const { courseId } = useParams();
-  const { students, summary, loading, error, loadEnrollment } =
+  const { students, loading, error, loadEnrollment } =
     useLoadEnrollments(courseId);
 
   return (
     <section aria-labelledby="enrollment-heading" className="space-y-5">
       <div>
         <h2 id="enrollment-heading" className="text-xl font-semibold text-text">
-          Enrollment
+          Students
         </h2>
         <p className="mt-1 text-sm text-text-muted">
-          Current enrollment records for this course.
+          Students with enrollment records in this course, including inactive enrollments.
         </p>
       </div>
       {loading ? (
-        <p role="status">Loading enrollment…</p>
+        <p role="status">Loading students…</p>
       ) : error ? (
         <div
           role="alert"
           className="rounded-xl border border-border bg-surface p-5"
         >
-          <p>Could not load enrollment: {error.message}</p>
+          <p>Could not load students: {error.message}</p>
           <button
             type="button"
             onClick={() => void loadEnrollment()}
-            className="mt-3 text-accent underline"
+            className="mt-3 rounded text-accent underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             Try again
           </button>
         </div>
-      ) : summary ? (
-        <>
-          <EnrollmentSummary summary={summary} />
-          <EnrollmentRecords students={students} />
-        </>
-      ) : null}
+      ) : (
+        <EnrollmentRecords students={students} />
+      )}
     </section>
-  );
-}
-
-
-
-function EnrollmentSummary({ summary }: { summary?: EnrollmentSummary }) {
-  if (!summary) return;
-
-  return (
-    <dl className="grid gap-4 sm:grid-cols-3">
-      {[
-        ["Active", summary.active_students],
-        ["Inactive", summary.inactive_students],
-        ["Total records", summary.total_enrollments],
-      ].map(([label, count]) => (
-        <div
-          key={label}
-          className="rounded-xl border border-border bg-surface p-5"
-        >
-          <dt className="text-sm text-text-muted">{label}</dt>
-          <dd className="mt-2 text-3xl font-semibold text-text">{count}</dd>
-        </div>
-      ))}
-    </dl>
   );
 }
 
@@ -82,39 +51,38 @@ function EnrollmentRecords({ students }: { students: EnrollmentStudent[] }) {
   );
   return (
     <div className="rounded-xl border border-border bg-surface p-5">
-      <h3 className="font-semibold text-text">Enrolled users</h3>
-      <p className="mt-1 text-sm text-text-muted">
-        Includes active and inactive records.
-      </p>
+      <h3 className="font-semibold text-text">
+        {students.length} {students.length === 1 ? "student" : "students"}
+      </h3>
       {students.length === 0 ? (
         <p className="mt-5 text-sm text-text-muted">
-          No enrollment records yet.
+          No students have enrolled in this course yet.
         </p>
       ) : (
         <>
           <ul className="mt-5 divide-y divide-border">
             {visibleStudents.map((student) => (
               <li key={student.id ?? student.email} className="py-3">
-                <p className="font-medium text-text">
+                <p className="wrap-break-word font-medium text-text">
                   {[student.first_name, student.last_name]
                     .filter(Boolean)
                     .join(" ") ||
                     student.username ||
                     student.email}
                 </p>
-                <p className="text-sm text-text-muted">{student.email}</p>
+                <p className="wrap-break-word text-sm text-text-muted">{student.email}</p>
               </li>
             ))}
           </ul>
           <nav
-            aria-label="Enrollment pages"
+            aria-label="Student pages"
             className="mt-4 flex items-center justify-between gap-3"
           >
             <button
               type="button"
               disabled={currentPage === 0}
               onClick={() => setPage(currentPage - 1)}
-              className="rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-50"
+              className="min-h-11 rounded-lg border border-border px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
             >
               Previous
             </button>
@@ -125,7 +93,7 @@ function EnrollmentRecords({ students }: { students: EnrollmentStudent[] }) {
               type="button"
               disabled={currentPage >= pageCount - 1}
               onClick={() => setPage(currentPage + 1)}
-              className="rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-50"
+              className="min-h-11 rounded-lg border border-border px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
             >
               Next
             </button>

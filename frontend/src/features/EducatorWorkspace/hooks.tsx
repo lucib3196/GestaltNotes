@@ -3,12 +3,10 @@ import { useAuth } from "../Auth";
 import {
   EnrollmentManagementAPI,
   type EnrollmentStudent,
-  type EnrollmentSummary,
 } from "../../services/enrollments";
 
 export function useLoadEnrollments(courseId: string | undefined) {
   const { user } = useAuth();
-  const [summary, setSummary] = useState<EnrollmentSummary | null>(null);
   const [students, setStudents] = useState<EnrollmentStudent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -16,8 +14,8 @@ export function useLoadEnrollments(courseId: string | undefined) {
   const loadEnrollment = useCallback(async () => {
     const request = ++requestId.current;
     if (!user || !courseId) {
-      setSummary(null);
       setStudents([]);
+      setError(null);
       setLoading(false);
       return;
     }
@@ -26,12 +24,8 @@ export function useLoadEnrollments(courseId: string | undefined) {
 
     try {
       const token = await user.getIdToken();
-      const [nextSummary, nextStudents] = await Promise.all([
-        EnrollmentManagementAPI.getSummary(token, courseId),
-        EnrollmentManagementAPI.listStudents(token, courseId),
-      ]);
+      const nextStudents = await EnrollmentManagementAPI.listStudents(token, courseId);
       if (request === requestId.current) {
-        setSummary(nextSummary);
         setStudents(nextStudents);
       }
     } catch (err) {
@@ -42,7 +36,7 @@ export function useLoadEnrollments(courseId: string | undefined) {
     } finally {
       if (request === requestId.current) setLoading(false);
     }
-  }, [courseId]);
+  }, [courseId, user]);
 
   useEffect(() => {
     let active = true;
@@ -55,5 +49,5 @@ export function useLoadEnrollments(courseId: string | undefined) {
     };
   }, [loadEnrollment]);
 
-  return { summary, students, loading, error, loadEnrollment };
+  return { students, loading, error, loadEnrollment };
 }

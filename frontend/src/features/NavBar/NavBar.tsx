@@ -105,7 +105,7 @@ export default function NavBar({ items }: NavBarProps) {
       { label: "All courses", to: "/educator/courses" },
       ...courses.map((course) => ({
         label: course.name,
-        to: `/educator/courses/${course.id}/overview`,
+        to: `/educator/courses/${course.id}`,
       })),
     ],
   };
