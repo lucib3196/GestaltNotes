@@ -18,7 +18,6 @@ import {
   AnnouncementDashboard,
   AnnouncementInbox,
 } from "./features/announcements";
-import EnrollmentView from "./features/EducatorWorkspace/views/EnrollmentView";
 import CourseManagement from "./features/CourseManagement/CourseManagement";
 const FeedbackPage = lazy(() => import("./features/feedback/FeedbackPage"));
 const AdminFeedbackPage = lazy(() => import("./features/feedback/AdminFeedbackPage"));
