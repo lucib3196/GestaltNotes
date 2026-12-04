@@ -11,7 +11,7 @@ import {
 } from "react-icons/fi";
 import type { Announcement } from "../../../services/announcements";
 import { useUnreadAnnouncements } from "../hooks/useUserAnnouncements";
-import { formatDate } from "../utils";
+import { announcementCategoryLabel, formatDate } from "../utils";
 import UserAnnouncementDialog from "./UserAnnouncementDialog";
 
 export default function AnnouncementBell() {
@@ -147,6 +147,8 @@ export default function AnnouncementBell() {
                         {item.title}
                       </span>
                       <span className="mt-2 flex flex-wrap items-center gap-2 text-xs text-text-soft">
+                        <span>{announcementCategoryLabel(item.category)}</span>
+                        <span aria-hidden="true">·</span>
                         <span className="font-mono">v{item.version}</span>
                         <span aria-hidden="true">·</span>
                         <span>{formatDate(item.published_at)}</span>

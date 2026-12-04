@@ -2,20 +2,31 @@ from collections.abc import Sequence
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, File, HTTPException, Query, UploadFile, status
+from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy.exc import IntegrityError
 
 from backend.accounts.models import UserRole
+from backend.announcements.images import (
+    IMAGE_EXTENSIONS,
+    MAX_ANNOUNCEMENT_IMAGE_BYTES,
+    resolve_image_filename,
+    valid_image_signature,
+)
 from backend.announcements.models import (
     AnnoucementUpdate,
     Announcement,
     AnnouncementAudiencePreview,
     AnnouncementBase,
+    AnnouncementImageRead,
     AnnouncementRecipient,
 )
+from backend.database import SessionDep
+from backend.web.storage.dependency import FileServiceDep
 
 from .dependency import AnnouncementManagementDep
+from .images import announcement_image_response
 
 router = APIRouter(tags=["announcement management"], prefix="/admin/announcements")
 
@@ -97,9 +108,10 @@ async def publish_announcement(
 async def delete_announcement(
     announcement_id: UUID,
     service: AnnouncementManagementDep,
+    files: FileServiceDep,
 ) -> None:
     try:
-        await service.delete_announcement(announcement_id)
+        await service.delete_announcement(announcement_id, files)
     except LookupError as exc:
         raise HTTPException(status_code=404, detail="Announcement not found") from exc
 
@@ -180,3 +192,50 @@ async def remove_recipients(
         await service.remove_recipients(announcement_id, data.user_ids)
     except LookupError as exc:
         raise HTTPException(status_code=404, detail="Announcement not found") from exc
+
+
+@router.post(
+    "/{announcement_id}/images", response_model=AnnouncementImageRead, status_code=201
+)
+async def upload_announcement_image(
+    announcement_id: UUID,
+    service: AnnouncementManagementDep,
+    files: FileServiceDep,
+    file: Annotated[UploadFile, File()],
+) -> AnnouncementImageRead:
+    try:
+        content_type = file.content_type or ""
+        if content_type not in IMAGE_EXTENSIONS:
+            raise HTTPException(422, "Use a PNG, JPEG, or WebP image")
+        data = await file.read(MAX_ANNOUNCEMENT_IMAGE_BYTES + 1)
+        if not data or len(data) > MAX_ANNOUNCEMENT_IMAGE_BYTES:
+            raise HTTPException(422, "Images must be between 1 byte and 5 MB")
+        if not valid_image_signature(content_type, data):
+            raise HTTPException(
+                422, "Image contents do not match the selected file type"
+            )
+        return await service.add_image(
+            announcement_id,
+            files,
+            filename=resolve_image_filename(file.filename, content_type),
+            data=data,
+            content_type=content_type,
+        )
+    except LookupError as exc:
+        raise HTTPException(404, "Announcement not found") from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    finally:
+        await file.close()
+
+
+@router.get("/{announcement_id}/images/{file_id}")
+async def get_admin_announcement_image(
+    announcement_id: UUID,
+    file_id: UUID,
+    service: AnnouncementManagementDep,
+    session: SessionDep,
+    files: FileServiceDep,
+) -> Response:
+    await get_announcement(announcement_id, service)
+    return await announcement_image_response(session, files, announcement_id, file_id)

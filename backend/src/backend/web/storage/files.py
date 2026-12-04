@@ -7,6 +7,7 @@ from fastapi.routing import APIRouter
 from starlette import status
 
 from backend.accounts.models import UserRole
+from backend.announcements.images import is_announcement_image_key
 from backend.storage.exceptions import (
     FileNotFoundError,
     FileServiceRetrievalError,
@@ -31,7 +32,14 @@ async def get_file(
             detail="Provide exactly one of file_id or storage_key",
         )
 
+    if storage_key is not None and is_announcement_image_key(storage_key):
+        raise HTTPException(status_code=404, detail="File not found")
+
     try:
+        if file_id is not None:
+            metadata = await service.get_file(file_id)
+            if is_announcement_image_key(metadata.storage_key):
+                raise HTTPException(status_code=404, detail="File not found")
         file, data = await service.download_file(file_id, storage_key=storage_key)
     except FileNotFoundError as e:
         raise HTTPException(

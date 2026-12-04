@@ -1,6 +1,7 @@
 import { FiArrowRight, FiSearch } from "react-icons/fi";
 import type { Announcement } from "../../../services/announcements";
-import { formatDate } from "../utils";
+import { announcementCategoryLabel, formatDate } from "../utils";
+import AnnouncementCategoryBadge from "./AnnouncementCategoryBadge";
 
 export function StatusBadge({ published }: { published: boolean }) {
   return (
@@ -36,7 +37,7 @@ export default function AnnouncementList({
   const visible = announcements.filter(
     (item) =>
       (filter === "all" || item.published === (filter === "published")) &&
-      `${item.title} ${item.message} ${item.version}`
+      `${item.title} ${item.message} ${item.version} ${announcementCategoryLabel(item.category)}`
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
@@ -85,7 +86,10 @@ export default function AnnouncementList({
             className={`group w-full rounded-2xl border p-5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${selectedId === item.id ? "border-accent/70 bg-accent/5" : "border-border bg-surface hover:border-border-strong hover:bg-surface-strong"}`}
           >
             <div className="flex items-center justify-between gap-3">
-              <StatusBadge published={item.published} />
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge published={item.published} />
+                <AnnouncementCategoryBadge category={item.category} />
+              </div>
               <span className="font-mono text-xs text-text-soft">
                 v{item.version}
               </span>

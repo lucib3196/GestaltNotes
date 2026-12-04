@@ -5,7 +5,8 @@ import {
   Description,
 } from "@headlessui/react";
 import { FiBell, FiX } from "react-icons/fi";
-import MarkdownRenderer from "../../../components/Markdown/MarkdownRenderer";
+import AnnouncementMarkdown from "./AnnouncementMarkdown";
+import AnnouncementCategoryBadge from "./AnnouncementCategoryBadge";
 import type { Announcement } from "../../../services/announcements";
 import { useMarkAnnouncementRead } from "../hooks/useMarkAnnouncementRead";
 import { formatDate } from "../utils";
@@ -55,9 +56,7 @@ export default function UserAnnouncementDialog({
               </button>
             </div>
             <div className="mt-6 flex flex-wrap items-center gap-3 text-xs text-text-soft">
-              <span className="rounded-full bg-accent/10 px-3 py-1 font-medium text-accent">
-                Product update
-              </span>
+              <AnnouncementCategoryBadge category={announcement.category} />
               <span className="font-mono">v{announcement.version}</span>
               <span>{formatDate(announcement.published_at)}</span>
             </div>
@@ -68,7 +67,7 @@ export default function UserAnnouncementDialog({
               This announcement will be marked as read when you close it.
             </Description>
             <div className="mt-6 min-w-0 overflow-x-auto break-words text-sm leading-7">
-              <MarkdownRenderer>{announcement.message}</MarkdownRenderer>
+              <AnnouncementMarkdown announcementId={announcement.id}>{announcement.message}</AnnouncementMarkdown>
             </div>
             {error && (
               <div

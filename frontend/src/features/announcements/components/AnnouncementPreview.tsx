@@ -1,12 +1,20 @@
-import MarkdownRenderer from "../../../components/Markdown/MarkdownRenderer";
+import type { AnnouncementCategory } from "../../../services/announcements";
+import AnnouncementCategoryBadge from "./AnnouncementCategoryBadge";
+import AnnouncementMarkdown from "./AnnouncementMarkdown";
 
 interface Props {
+  announcementId?: string;
+  pendingImages?: Readonly<Record<string, File>>;
+  category: AnnouncementCategory;
   title: string;
   message: string;
   version: string;
 }
 
 export default function AnnouncementPreview({
+  announcementId,
+  pendingImages,
+  category,
   title,
   message,
   version,
@@ -20,9 +28,7 @@ export default function AnnouncementPreview({
         User preview
       </p>
       <div className="mt-7 flex items-center gap-2">
-        <span className="rounded-full bg-accent/10 px-3 py-1 text-xs font-medium text-accent">
-          Product update
-        </span>
+        <AnnouncementCategoryBadge category={category} />
         {version.trim() && (
           <span className="font-mono text-xs text-text-soft">
             v{version.trim()}
@@ -33,9 +39,9 @@ export default function AnnouncementPreview({
         {title.trim() || "Your announcement title"}
       </h3>
       <div className="mt-4 min-w-0 break-words text-sm leading-7">
-        <MarkdownRenderer>
+        <AnnouncementMarkdown announcementId={announcementId} pendingImages={pendingImages} admin>
           {message.trim() || "Your message will appear here as you write."}
-        </MarkdownRenderer>
+        </AnnouncementMarkdown>
       </div>
     </section>
   );
