@@ -6,6 +6,7 @@ from fastapi.responses import Response
 from fastapi.routing import APIRouter
 from starlette import status
 
+from backend.accounts.models import UserRole
 from backend.storage.exceptions import (
     FileNotFoundError,
     FileServiceRetrievalError,
@@ -42,6 +43,13 @@ async def get_file(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to retrieve file",
         ) from e
+
+    if (
+        file.storage_key.startswith("feedback/")
+        and file.owner_id != _user.id
+        and not any(role.name == UserRole.ADMIN for role in _user.roles)
+    ):
+        raise HTTPException(status_code=404, detail="File not found")
 
     return Response(
         content=data,

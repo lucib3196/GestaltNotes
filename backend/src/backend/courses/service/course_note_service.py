@@ -92,13 +92,16 @@ class CourseNoteService:
         storage_key = normalize_storage_key(
             course.storage_prefix, "notes", uuid4().hex, filename
         )
+        staged = False
         try:
             file = await self._files.stage_file(
                 user,
-                filename=storage_key,
+                storage_key=storage_key,
+                original_name=filename,
                 data=upload.data,
                 content_type=upload.content_type,
             )
+            staged = True
             note = await self._notes.create(
                 self._create_note_record(
                     course,
@@ -109,10 +112,11 @@ class CourseNoteService:
             )
             self._session.commit()
             return note
-        except Exception:
+        except BaseException:
             self._session.rollback()
-            with contextlib.suppress(BlobStorageDeleteError):
-                await self._delete_blob_with_retry(storage_key)
+            if staged:
+                with contextlib.suppress(BlobStorageDeleteError):
+                    await self._delete_blob_with_retry(storage_key)
             raise
 
     async def upload(

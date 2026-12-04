@@ -16,6 +16,10 @@ class FileServiceCreateError(FileServiceError):
     """Raised when file creation orchestration fails."""
 
 
+class FileAlreadyExistsError(FileServiceCreateError):
+    """Raised when the storage key is already in use."""
+
+
 class FileServiceRetrievalError(FileServiceError):
     """Raised when file retrieval orchestration fails."""
 
@@ -29,6 +33,7 @@ class FileServiceDeletionError(FileServiceError):
 
 
 __all__ = [
+    "FileAlreadyExistsError",
     "FileCreationError",
     "FileDeletionError",
     "FileNotFoundError",

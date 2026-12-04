@@ -1,6 +1,7 @@
 import { chatModelOptions, ConfigSchema } from "../../../../stores/chat/config";
 import { useChatStore } from "../../instance";
 import { useFetchCourseVectorstore } from "../../hooks/useFetchCourseVectorstores";
+import { useEffect } from "react";
 import type { ChangeEvent } from "react";
 export function ChatModelPicker({ disabled = false }: { disabled?: boolean }) {
   const model = useChatStore((state) => state.config.model);
@@ -28,7 +29,18 @@ export function ChatModelPicker({ disabled = false }: { disabled?: boolean }) {
 }
 
 export function ChatCoursePicker({ disabled = false }: { disabled?: boolean }) {
-  const { configs, error } = useFetchCourseVectorstore();
+  const { configs, error, loading } = useFetchCourseVectorstore();
+  const initializeCourse = useChatStore((state) => state.initializeCourse);
+  useEffect(() => {
+    if (loading || disabled) return;
+    const first = configs.find(({ vectorstore }) => vectorstore?.status === "ready");
+    if (!first?.vectorstore) return;
+    initializeCourse({
+      course_collection_name: first.vectorstore.collection_name,
+      course_name: first.course.name,
+      embedding_model: first.vectorstore.embedding_model,
+    });
+  }, [configs, loading, disabled, initializeCourse]);
   const collectionName = useChatStore(
     (state) => state.config.course_collection_name,
   );
@@ -66,13 +78,13 @@ export function ChatCoursePicker({ disabled = false }: { disabled?: boolean }) {
   return (
     <select
       aria-label="Chat course"
-      title={error ? "Unable to load courses" : "Choose a course"}
+      title={error ? "Unable to load courses" : "Choose the course this assistant should use for answers"}
       value={selectedCourse?.course.id ?? "default"}
       disabled={disabled}
       onChange={handleChange}
       className="h-8 min-w-0 max-w-32 rounded-md border border-border bg-surface px-2 text-xs text-text outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:cursor-not-allowed disabled:opacity-50 sm:h-10 sm:max-w-44 sm:text-sm"
     >
-      <option value="default">Default</option>
+      <option value="default">{loading ? "Loading your courses…" : "General assistant — no course"}</option>
       {configs.map(({ course, vectorstore }) => {
         const ready = vectorstore?.status === "ready";
 

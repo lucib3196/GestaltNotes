@@ -155,6 +155,7 @@ export default function NavBar({ items }: NavBarProps) {
         </div>
 
         <div className="ml-auto flex items-center gap-2">
+          {user && <NavLink to="/feedback" className={({ isActive }) => routePillClassName(isActive)}>Feedback</NavLink>}
           {user && <AnnouncementBell key={user.uid} />}
           <ThemeToggle />
           {user ? (

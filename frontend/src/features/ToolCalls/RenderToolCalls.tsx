@@ -17,6 +17,23 @@ export function RenderToolCall({ message }: { message: Message }) {
     return <div>Error</div>;
   }
 
+  if (entry?.presentation === "context") {
+    return (
+      
+      <details className="min-w-0 rounded-lg border border-border p-3">
+        <summary className="cursor-pointer text-sm text-text-muted">
+          Course sources
+        </summary>
+        <div className="mt-3 space-y-3">
+          {/* {message.content.length > 0 ? (
+            <Markdown>{renderContent(message.content)}</Markdown>
+          ) : null} */}
+          {toolRender}
+        </div>
+      </details>
+    );
+  }
+
   return (
     <div className={`flex min-w-0 flex-col`}>
       {message.content.length > 0 && (
