@@ -91,7 +91,7 @@ def _build_course_notes_tool(
 
     @tool(
         name,
-        return_direct=True,
+        return_direct=False,
         description=description,
         response_format="content_and_artifact",
     )
@@ -99,17 +99,23 @@ def _build_course_notes_tool(
         query: str, runtime: ToolRuntime[ConfigSchema]
     ) -> tuple[str, dict[str, Any] | None]:
         context = runtime.context
-        
-
-        if (
-            context is None
-            or not context.course_collection_name
-            or not context.embedding_model
-        ):
+        if context is None or not context.course_collection_name:
             return (
-                "Course notes aren't available right now. "
-                "I can still help with general questions.",
-                None,
+                "NO_COURSE_SELECTED: The student probably has not selected a course. "
+                "Ask them to choose their course's assistant using the Chat course "
+                "selector beside the message input instead of General assistant — no course. "
+                "Course notes cannot be searched until a course is selected. "
+                "General explanations are still possible, but are not grounded in course notes.",
+                ResourceArtifact(name=name).model_dump(mode="json"),
+            )
+        if not context.embedding_model:
+            return (
+                f"COURSE_NOTES_UNAVAILABLE: A course is selected ({context.course_name or 'unnamed course'}), "
+                "but its notes search is not configured. Ask the student to check the "
+                "Chat course selection or contact their educator. Do not assume no course was selected.",
+                ResourceArtifact(name=name, label=context.course_name).model_dump(
+                    mode="json"
+                ),
             )
         vector_store = build_course_vectorstore(
             collection_name=context.course_collection_name,
@@ -122,7 +128,11 @@ def _build_course_notes_tool(
             data=docs,
         ).model_dump(mode="json")
         if not docs:
-            return "No relevant lecture content was found.", artifact
+            return (
+                f"No relevant lecture content was found for the selected course: {context.course_name or 'selected course'}. "
+                "A course is selected; try a more specific query or check the Chat course selector if this is the wrong course.",
+                artifact,
+            )
 
         excerpts = "\n\n".join(
             f"Source {index + 1}: {doc.metadata}\n{doc.page_content}"
@@ -148,9 +158,13 @@ def _build_course_notes_tool(
                     "human",
                     f"Student query:\n{query}\n\nRetrieved excerpts:\n{excerpts}",
                 ),
-            ]
+            ],
+            config={"tags": ["nostream"]},
         )
 
-        return response.text, artifact
+        return (
+            f"Selected course: {context.course_name or 'unnamed course'}.\n\n{response.text}",
+            artifact,
+        )
 
     return retrieve

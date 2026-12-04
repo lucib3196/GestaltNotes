@@ -1,3 +1,5 @@
+import { lazy, Suspense } from "react";
+import AdminLayout from "./features/admin/AdminLayout";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { HomePage, MyAccount } from "./pages";
 import {
@@ -15,6 +17,9 @@ import {
   AnnouncementDashboard,
   AnnouncementInbox,
 } from "./features/announcements";
+const FeedbackPage = lazy(() => import("./features/feedback/FeedbackPage"));
+const AdminFeedbackPage = lazy(() => import("./features/feedback/AdminFeedbackPage"));
+
 function App() {
   return (
     <BrowserRouter>
@@ -29,14 +34,11 @@ function App() {
           <Route element={<PasswordResetGuard />}>
             <Route path="/annoucements" element={<AnnouncementInbox />} />
             <Route element={<RoleRedirect allow={["admin"]} />}>
-              <Route
-                path="/admin"
-                element={<Navigate to="/admin/announcements" replace />}
-              />
-              <Route
-                path="/admin/announcements"
-                element={<AnnouncementDashboard />}
-              />
+              <Route path="/admin" element={<AdminLayout />}>
+                <Route index element={<Navigate to="announcements" replace />} />
+                <Route path="announcements" element={<AnnouncementDashboard />} />
+                <Route path="feedback" element={<Suspense fallback={<p role="status">Loading feedback…</p>}><AdminFeedbackPage /></Suspense>} />
+              </Route>
             </Route>
             {/* Student Only Roots */}
             <Route
@@ -44,6 +46,7 @@ function App() {
                 <RoleRedirect allow={["admin", "educator", "student"]} />
               }
             >
+              <Route path="/feedback" element={<Suspense fallback={<p role="status">Loading feedback…</p>}><FeedbackPage /></Suspense>} />
               <Route path="/chat" element={<ChatPage />} />
               {/* <Route path="/my_content" element={<MyGeneratedContentPage />} />
               <Route path="/lecture" element={<LectureNotes />} />

@@ -6,6 +6,10 @@ class BlobStorageUploadError(BlobStorageError):
     """Raised when uploading a blob fails."""
 
 
+class BlobAlreadyExistsError(BlobStorageUploadError):
+    """Raised when the destination blob already exists."""
+
+
 class BlobStorageReadError(BlobStorageError):
     """Raised when reading a blob fails."""
 

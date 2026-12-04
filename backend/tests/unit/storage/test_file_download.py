@@ -57,7 +57,9 @@ async def test_firebase_download_preserves_errors(failure):
 async def test_file_endpoint_returns_complete_binary_response(by_key):
     data = b"%PDF-test\n" * 100
     file = SimpleNamespace(
-        original_name="Lecture 1.pdf", content_type="application/pdf"
+        original_name="Lecture 1.pdf",
+        content_type="application/pdf",
+        storage_key="courses/lecture.pdf",
     )
     service = SimpleNamespace(download_file=AsyncMock(return_value=(file, data)))
     file_id = None if by_key else uuid4()
@@ -73,3 +75,32 @@ async def test_file_endpoint_returns_complete_binary_response(by_key):
         == "inline; filename*=UTF-8''Lecture%201.pdf"
     )
     service.download_file.assert_awaited_once_with(file_id, storage_key=storage_key)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "admin,owner,allowed",
+    [(False, False, False), (False, True, True), (True, False, True)],
+)
+async def test_feedback_file_access_is_private(admin, owner, allowed):
+    from fastapi import HTTPException
+
+    from backend.accounts.models import UserRole
+
+    user_id = uuid4()
+    user = SimpleNamespace(
+        id=user_id, roles=[SimpleNamespace(name=UserRole.ADMIN)] if admin else []
+    )
+    file = SimpleNamespace(
+        original_name="screen.png",
+        content_type="image/png",
+        storage_key="feedback/submission/image.png",
+        owner_id=user_id if owner else uuid4(),
+    )
+    service = SimpleNamespace(download_file=AsyncMock(return_value=(file, b"image")))
+    if allowed:
+        assert (await get_file(service, user, uuid4())).body == b"image"
+    else:
+        with pytest.raises(HTTPException) as exc:
+            await get_file(service, user, uuid4())
+        assert exc.value.status_code == 404

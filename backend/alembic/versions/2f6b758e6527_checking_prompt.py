@@ -39,10 +39,10 @@ def upgrade() -> None:
     with op.batch_alter_table('announcements', schema=None) as batch_op:
         batch_op.alter_column('created_at',
                existing_type=postgresql.TIMESTAMP(timezone=True),
-               nullable=False)
+               nullable=True)
         batch_op.alter_column('updated_at',
                existing_type=postgresql.TIMESTAMP(timezone=True),
-               nullable=False)
+               nullable=True)
 
     with op.batch_alter_table('course', schema=None) as batch_op:
         batch_op.alter_column('prompt',

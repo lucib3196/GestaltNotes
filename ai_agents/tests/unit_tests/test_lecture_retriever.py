@@ -46,7 +46,7 @@ def test_tools_search_selected_course_and_preserve_artifacts(
     content, artifact = tool.func(query="heat transfer", runtime=runtime)
 
     assert tool.name == name
-    assert content == "Summary"
+    assert content == "Selected course: Mechanics.\n\nSummary"
     factory.assert_called_once_with(
         collection_name="selected-course", embedding_model="embedding-model"
     )
@@ -74,7 +74,8 @@ def test_no_selected_course_does_not_search(monkeypatch, builder):
     model = Mock()
     tool = builder(summary_model=model)
     content, artifact = tool.func(query="topic", runtime=SimpleNamespace(context=None))
-    assert "No course is selected" in content
+    assert "NO_COURSE_SELECTED" in content
+    assert "Chat course" in content
     assert artifact["name"] == tool.name
     assert artifact["data"] == []
     factory.assert_not_called()
@@ -93,3 +94,55 @@ def test_no_selected_course_does_not_search(monkeypatch, builder):
 def test_exploration_rejects_invalid_settings(kwargs):
     with pytest.raises(ValueError):
         lecture_retriever.build_course_exploration_tool(summary_model=Mock(), **kwargs)
+
+
+@pytest.mark.parametrize(
+    "builder",
+    [
+        lecture_retriever.build_retrieval_tool,
+        lecture_retriever.build_course_exploration_tool,
+    ],
+)
+def test_selected_course_without_search_configuration(monkeypatch, builder):
+    factory = Mock()
+    monkeypatch.setattr(lecture_retriever, "build_course_vectorstore", factory)
+    tool = builder(summary_model=Mock())
+    content, artifact = tool.func(
+        query="topic",
+        runtime=SimpleNamespace(
+            context=SimpleNamespace(
+                course_collection_name="mechanics",
+                embedding_model=None,
+                course_name="Mechanics",
+            )
+        ),
+    )
+    assert "COURSE_NOTES_UNAVAILABLE" in content
+    assert "NO_COURSE_SELECTED" not in content
+    assert artifact["label"] == "Mechanics"
+    assert not tool.return_direct
+    factory.assert_not_called()
+
+
+def test_empty_search_keeps_selected_course_context(monkeypatch):
+    store = Mock()
+    store.search.return_value = []
+    monkeypatch.setattr(
+        lecture_retriever, "build_course_vectorstore", Mock(return_value=store)
+    )
+    model = Mock()
+    tool = lecture_retriever.build_retrieval_tool(summary_model=model)
+    content, artifact = tool.func(
+        query="topic",
+        runtime=SimpleNamespace(
+            context=SimpleNamespace(
+                course_collection_name="mechanics",
+                embedding_model="embedding",
+                course_name="Mechanics",
+            )
+        ),
+    )
+    assert "Mechanics" in content
+    assert "NO_COURSE_SELECTED" not in content
+    assert artifact["label"] == "Mechanics"
+    model.invoke.assert_not_called()

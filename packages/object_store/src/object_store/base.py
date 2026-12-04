@@ -13,6 +13,8 @@ class BlobStorage(Protocol):
         key: str,
         data: BlobUploadData,
         content_type: str | None = None,
+        *,
+        overwrite: bool = True,
     ) -> None:
         """Upload data to an exact blob key."""
         ...

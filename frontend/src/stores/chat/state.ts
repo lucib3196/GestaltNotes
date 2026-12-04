@@ -14,6 +14,7 @@ export type DraftMessage = {
 
 export type ChatState = {
   config: ConfigSchema;
+  courseSelectionInitialized: boolean;
   assistant: Assistant;
   draftMessage: DraftMessage | null;
   attachments: Attachment[];
@@ -21,6 +22,7 @@ export type ChatState = {
 };
 
 export type ChatActions = {
+  initializeCourse: (config: Partial<ConfigSchema>) => void;
   setModel: (model: ConfigSchema["model"]) => void;
   setAssistant: (id: Assistant) => void;
   setDraftMessage: (message: DraftMessage | null) => void;

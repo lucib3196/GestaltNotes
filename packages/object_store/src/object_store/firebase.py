@@ -2,10 +2,12 @@ from asyncio import to_thread
 from urllib.parse import urlparse, urlunparse
 
 from firebase_admin import storage
+from google.api_core.exceptions import PreconditionFailed
 from google.cloud.storage.blob import Blob
 
 from .base import BlobStorage, BlobUploadData
 from .exceptions import (
+    BlobAlreadyExistsError,
     BlobDirectoryNotFoundError,
     BlobNotFoundError,
     BlobStorageDeleteError,
@@ -27,7 +29,12 @@ class FirebaseBlobStorage(BlobStorage):
         return bool(self._bucket.get_blob(self._to_blob_key(key)))
 
     async def upload(
-        self, key: str, data: BlobUploadData, content_type: str | None = None
+        self,
+        key: str,
+        data: BlobUploadData,
+        content_type: str | None = None,
+        *,
+        overwrite: bool = True,
     ) -> None:
         """Upload data to Firebase Storage."""
         blob_key = self._to_blob_key(key)
@@ -36,7 +43,10 @@ class FirebaseBlobStorage(BlobStorage):
             blob.upload_from_string(
                 self._read_upload_data(data),
                 content_type=content_type or "application/octet-stream",
+                if_generation_match=None if overwrite else 0,
             )
+        except PreconditionFailed as exc:
+            raise BlobAlreadyExistsError(f"Blob '{key}' already exists") from exc
         except Exception as e:
             raise BlobStorageUploadError(f"Failed to upload blob '{blob_key}'") from e
 
