@@ -3,6 +3,8 @@ export { UserAnnouncementsAPI } from "./retrieval";
 export type {
   Announcement,
   AnnouncementRole,
+  AnnouncementCategory,
+  AnnouncementImage,
   AnnouncementCreate,
   AnnouncementUpdate,
   AnnouncementRecipient,

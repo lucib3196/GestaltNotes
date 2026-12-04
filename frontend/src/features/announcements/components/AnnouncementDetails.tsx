@@ -1,4 +1,5 @@
-import MarkdownRenderer from "../../../components/Markdown/MarkdownRenderer";
+import AnnouncementMarkdown from "./AnnouncementMarkdown";
+import AnnouncementCategoryBadge from "./AnnouncementCategoryBadge";
 import { FiEdit2, FiSend, FiTrash2, FiUsers } from "react-icons/fi";
 import type { Announcement } from "../../../services/announcements";
 import { useAnnouncementAudience } from "../hooks";
@@ -31,11 +32,12 @@ export default function AnnouncementDetails({
       <h2 className="mt-6 wrap-break-word text-2xl font-semibold leading-tight">
         {announcement.title}
       </h2>
-      <p className="mt-3 font-mono text-xs text-text-soft">
-        Version {announcement.version}
-      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <AnnouncementCategoryBadge category={announcement.category} />
+        <span className="font-mono text-xs text-text-soft">Version {announcement.version}</span>
+      </div>
       <div className="mt-5 min-w-0 break-words text-sm leading-7">
-        <MarkdownRenderer>{announcement.message}</MarkdownRenderer>
+        <AnnouncementMarkdown announcementId={announcement.id} admin>{announcement.message}</AnnouncementMarkdown>
       </div>
       <dl className="mt-6 space-y-3 border-t border-border pt-5 text-xs">
         <div className="flex justify-between gap-3">

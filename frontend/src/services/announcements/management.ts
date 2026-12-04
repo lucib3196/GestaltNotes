@@ -2,6 +2,7 @@ import api from "../../config/api";
 import type {
   Announcement,
   AnnouncementRole,
+  AnnouncementImage,
   AnnouncementAudiencePreview,
   AnnouncementCreate,
   AnnouncementRecipient,
@@ -53,6 +54,23 @@ export class AnnouncementManagementAPI {
     data: AnnouncementUpdate,
   ): Promise<Announcement> {
     return (await api.patch<Announcement>(path(id), data, config(token))).data;
+  }
+
+  static async uploadImage(token: string, id: string, file: File): Promise<AnnouncementImage> {
+    const body = new FormData();
+    body.append("file", file);
+    return (
+      await api.post<AnnouncementImage>(`${path(id)}/images`, body, config(token))
+    ).data;
+  }
+
+  static async getImage(token: string, id: string, fileId: string, signal?: AbortSignal): Promise<Blob> {
+    return (
+      await api.get<Blob>(`${path(id)}/images/${encodeURIComponent(fileId)}`, {
+        ...config(token, signal),
+        responseType: "blob",
+      })
+    ).data;
   }
 
   static async delete(token: string, id: string): Promise<void> {

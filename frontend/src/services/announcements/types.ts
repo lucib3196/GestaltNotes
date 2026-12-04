@@ -1,12 +1,16 @@
 import type { ValidRole } from "../users/types";
 
 export type AnnouncementRole = ValidRole;
+export type AnnouncementCategory = "general" | "feature" | "fix" | "maintenance";
+
+export type AnnouncementImage = { file_id: string; filename?: string };
 
 export interface Announcement {
   id: string;
   title: string;
   message: string;
   version: string;
+  category: AnnouncementCategory;
   audience_summary: string | null;
   published: boolean;
   created_by_id: string | null;
@@ -19,12 +23,13 @@ export interface AnnouncementCreate {
   title: string;
   message: string;
   version: string;
+  category: AnnouncementCategory;
   audience_summary?: string | null;
 }
 
 // Publication and ownership are controlled by dedicated backend operations.
 export type AnnouncementUpdate = Partial<
-  Pick<AnnouncementCreate, "title" | "message" | "version">
+  Pick<AnnouncementCreate, "title" | "message" | "version" | "category">
 >;
 
 export interface AnnouncementRecipient {

@@ -2,15 +2,19 @@ from collections.abc import Sequence
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import Response
 
 from backend.announcements.models import (
     Announcement,
     AnnouncementHistoryPage,
     AnnouncementRecipient,
 )
+from backend.database import SessionDep
 from backend.web.accounts.dependencies import CurrentUserDep
+from backend.web.storage.dependency import FileServiceDep
 
 from .dependency import UserAnnouncementDep
+from .images import announcement_image_response
 
 router = APIRouter(tags=["announcements"], prefix="/announcements")
 
@@ -63,3 +67,16 @@ async def mark_announcement_read(
         return await service.mark_announcement_read(user.id, announcement_id)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail="Announcement not found") from exc
+
+
+@router.get("/{announcement_id}/images/{file_id}")
+async def get_my_announcement_image(
+    announcement_id: UUID,
+    file_id: UUID,
+    service: UserAnnouncementDep,
+    user: CurrentUserDep,
+    session: SessionDep,
+    files: FileServiceDep,
+) -> Response:
+    await get_my_announcement(announcement_id, service, user)
+    return await announcement_image_response(session, files, announcement_id, file_id)

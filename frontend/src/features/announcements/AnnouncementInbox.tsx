@@ -1,3 +1,4 @@
+import AnnouncementCategoryBadge from "./components/AnnouncementCategoryBadge";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -152,6 +153,7 @@ function AnnouncementInboxContent() {
                       >
                         {read_at ? "Read" : "Unread"}
                       </span>
+                      <AnnouncementCategoryBadge category={announcement.category} />
                       <span className="font-mono text-xs text-text-soft">
                         v{announcement.version}
                       </span>

@@ -1,19 +1,28 @@
 from types import SimpleNamespace
+from unittest.mock import create_autospec
 from uuid import uuid4
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from object_store import BlobMetadata, BlobStorage
 from sqlalchemy import event
 from sqlmodel import SQLModel, create_engine, select
 
 from backend.accounts.models import User, UserRole
-from backend.announcements.models import Announcement, AnnouncementRecipient
+from backend.announcements.models import (
+    Announcement,
+    AnnouncementImageLink,
+    AnnouncementRecipient,
+)
 from backend.database import get_session
+from backend.storage.models import File
 from backend.web import ALL_ROUTES
 from backend.web.accounts.dependencies import get_current_user
 from backend.web.annoucements.admin import router as admin_router
 from backend.web.annoucements.announcements import router as user_router
+from backend.web.storage.dependency import get_storage
+from backend.web.storage.files import router as files_router
 
 
 @pytest.fixture
@@ -44,6 +53,21 @@ def api(db_session):
     app = FastAPI()
     app.include_router(user_router)
     app.include_router(admin_router)
+    app.include_router(files_router)
+    storage = create_autospec(BlobStorage, instance=True)
+    blobs = {}
+
+    def upload(key, data, content_type, *, overwrite):
+        assert not overwrite
+        blobs[key] = (data, content_type)
+
+    storage.upload.side_effect = upload
+    storage.get_metadata.side_effect = lambda key: BlobMetadata(
+        key=key, size=len(blobs[key][0]), content_type=blobs[key][1]
+    )
+    storage.download.side_effect = lambda key: blobs[key][0]
+    storage.delete.side_effect = lambda key: blobs.pop(key)
+    app.dependency_overrides[get_storage] = lambda: storage
 
     def session_override():
         yield db_session
@@ -60,7 +84,7 @@ def api(db_session):
     app.dependency_overrides[get_current_user] = current_user_override
     with TestClient(app) as client:
         yield SimpleNamespace(
-            client=client, actor=actor, reader=reader, outsider=outsider
+            client=client, actor=actor, reader=reader, outsider=outsider, blobs=blobs
         )
 
 
@@ -163,6 +187,21 @@ def test_missing_authentication():
     app = FastAPI()
     app.include_router(user_router)
     app.include_router(admin_router)
+    app.include_router(files_router)
+    storage = create_autospec(BlobStorage, instance=True)
+    blobs = {}
+
+    def upload(key, data, content_type, *, overwrite):
+        assert not overwrite
+        blobs[key] = (data, content_type)
+
+    storage.upload.side_effect = upload
+    storage.get_metadata.side_effect = lambda key: BlobMetadata(
+        key=key, size=len(blobs[key][0]), content_type=blobs[key][1]
+    )
+    storage.download.side_effect = lambda key: blobs[key][0]
+    storage.delete.side_effect = lambda key: blobs.pop(key)
+    app.dependency_overrides[get_storage] = lambda: storage
     with TestClient(app) as client:
         assert client.get("/announcements/").status_code == 401
         assert client.get(f"/admin/announcements/{uuid4()}").status_code == 401
@@ -527,3 +566,99 @@ def test_invalid_role_returns_422(api, suffix):
         ).status_code
         == 422
     )
+
+
+PNG = b"\x89PNG\r\n\x1a\nlocal test image bytes"
+
+
+def test_announcement_category_defaults_and_validates(api):
+    announcement_id = create_draft(api)
+    base = f"/admin/announcements/{announcement_id}"
+    assert api.client.get(base).json()["category"] == "general"
+    response = api.client.patch(base, json={"category": "feature"})
+    assert response.status_code == 200, response.text
+    assert response.json()["category"] == "feature"
+    assert api.client.patch(base, json={"category": "unknown"}).status_code == 422
+    assert api.client.patch(base, json={"category": None}).status_code == 422
+
+
+def test_announcement_image_visibility_and_cleanup(api, db_session):
+    announcement_id = create_draft(api)
+    other_announcement_id = create_draft(api)
+    base = f"/admin/announcements/{announcement_id}"
+    response = api.client.post(
+        f"{base}/images", files={"file": ("example.png", PNG, "image/png")}
+    )
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["filename"] == "example.png"
+    assert body["id"] == body["file_id"]
+    file_id = body["id"]
+    storage_key = next(iter(api.blobs))
+    admin_url = f"{base}/images/{file_id}"
+    user_url = f"/announcements/{announcement_id}/images/{file_id}"
+    download = api.client.get(admin_url)
+    assert download.content == PNG
+    assert download.headers["content-type"] == "image/png"
+    assert download.headers["cache-control"] == "private, no-store"
+    assert download.headers["x-content-type-options"] == "nosniff"
+    assert api.client.get(f"/files/{file_id}").status_code == 404
+    assert (
+        api.client.get("/files", params={"storage_key": storage_key}).status_code == 404
+    )
+    assert (
+        api.client.get(
+            f"/admin/announcements/{other_announcement_id}/images/{file_id}"
+        ).status_code
+        == 404
+    )
+
+    recipient = {"user_ids": [str(api.reader.id)]}
+    assert api.client.post(f"{base}/recipients", json=recipient).status_code == 201
+    admin_id = api.actor.id
+    api.actor.id = api.outsider.id
+    assert api.client.get(admin_url).status_code == 404
+    api.actor.id, api.actor.admin = api.reader.id, False
+    assert api.client.get(user_url).status_code == 404
+
+    api.actor.id, api.actor.admin = admin_id, True
+    assert api.client.post(f"{base}/publish").status_code == 200
+    api.actor.id, api.actor.admin = api.reader.id, False
+    assert api.client.get(user_url).content == PNG
+    api.actor.id = api.outsider.id
+    assert api.client.get(user_url).status_code == 404
+    assert api.client.get(f"/files/{file_id}").status_code == 404
+
+    api.actor.id, api.actor.admin = admin_id, True
+    assert api.client.delete(base).status_code == 204
+    assert not api.blobs
+    assert not db_session.exec(select(AnnouncementImageLink)).all()
+    assert not db_session.exec(select(File)).all()
+
+
+def test_announcement_image_limits(api):
+    base = f"/admin/announcements/{create_draft(api)}/images"
+    for payload, mime in (
+        (PNG, "image/svg+xml"),
+        (b"<html>not PNG</html>", "image/png"),
+        (PNG + b"x" * (5 * 1024 * 1024), "image/png"),
+    ):
+        assert (
+            api.client.post(
+                base, files={"file": ("example.png", payload, mime)}
+            ).status_code
+            == 422
+        )
+    assert not api.blobs
+    for _ in range(5):
+        upload = api.client.post(
+            base, files={"file": ("example.png", PNG, "image/png")}
+        )
+        assert upload.status_code == 201, upload.text
+    assert (
+        api.client.post(
+            base, files={"file": ("example.png", PNG, "image/png")}
+        ).status_code
+        == 422
+    )
+    assert len(api.blobs) == 5

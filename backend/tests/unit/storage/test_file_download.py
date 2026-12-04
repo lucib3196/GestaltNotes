@@ -61,7 +61,10 @@ async def test_file_endpoint_returns_complete_binary_response(by_key):
         content_type="application/pdf",
         storage_key="courses/lecture.pdf",
     )
-    service = SimpleNamespace(download_file=AsyncMock(return_value=(file, data)))
+    service = SimpleNamespace(
+        get_file=AsyncMock(return_value=file),
+        download_file=AsyncMock(return_value=(file, data)),
+    )
     file_id = None if by_key else uuid4()
     storage_key = "courses/lecture.pdf" if by_key else None
 
@@ -97,7 +100,10 @@ async def test_feedback_file_access_is_private(admin, owner, allowed):
         storage_key="feedback/submission/image.png",
         owner_id=user_id if owner else uuid4(),
     )
-    service = SimpleNamespace(download_file=AsyncMock(return_value=(file, b"image")))
+    service = SimpleNamespace(
+        get_file=AsyncMock(return_value=file),
+        download_file=AsyncMock(return_value=(file, b"image")),
+    )
     if allowed:
         assert (await get_file(service, user, uuid4())).body == b"image"
     else:

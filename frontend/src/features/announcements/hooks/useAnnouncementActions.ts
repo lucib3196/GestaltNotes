@@ -15,6 +15,8 @@ export function useAnnouncementActions() {
         run((token) => api.create(token, data)),
       update: (id: string, data: AnnouncementUpdate) =>
         run((token) => api.update(token, id, data)),
+      uploadImage: (id: string, file: File) =>
+        run((token) => api.uploadImage(token, id, file)),
       deleteAnnouncement: (id: string) => run((token) => api.delete(token, id)),
       publish: (id: string) => run((token) => api.publish(token, id)),
       publishToAll: (id: string, roles?: readonly AnnouncementRole[]) =>

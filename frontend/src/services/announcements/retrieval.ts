@@ -58,6 +58,15 @@ export class UserAnnouncementsAPI {
     ).data;
   }
 
+  static async getImage(token: string, id: string, fileId: string, signal?: AbortSignal): Promise<Blob> {
+    return (
+      await api.get<Blob>(
+        `${base}/${encodeURIComponent(id)}/images/${encodeURIComponent(fileId)}`,
+        { ...config(token, signal), responseType: "blob" },
+      )
+    ).data;
+  }
+
   static async markRead(
     token: string,
     id: string,

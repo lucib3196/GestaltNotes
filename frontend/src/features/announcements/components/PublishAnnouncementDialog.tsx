@@ -1,4 +1,5 @@
-import MarkdownRenderer from "../../../components/Markdown/MarkdownRenderer";
+import AnnouncementMarkdown from "./AnnouncementMarkdown";
+import AnnouncementCategoryBadge from "./AnnouncementCategoryBadge";
 import { useState } from "react";
 import {
   Dialog,
@@ -89,14 +90,15 @@ export default function PublishAnnouncementDialog({
             app.
           </Description>
           <div className="mt-5 rounded-xl border border-border bg-bg p-4">
-            <p className="font-mono text-xs text-text-soft">
-              v{announcement.version}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <AnnouncementCategoryBadge category={announcement.category} />
+              <span className="font-mono text-xs text-text-soft">v{announcement.version}</span>
+            </div>
             <h3 className="mt-2 break-words font-semibold">
               {announcement.title}
             </h3>
             <div className="mt-2 max-h-40 min-w-0 overflow-y-auto break-words text-sm leading-6">
-              <MarkdownRenderer>{announcement.message}</MarkdownRenderer>
+              <AnnouncementMarkdown announcementId={announcement.id} admin>{announcement.message}</AnnouncementMarkdown>
             </div>
           </div>
           <fieldset disabled={actions.pending} className="mt-5 space-y-3">

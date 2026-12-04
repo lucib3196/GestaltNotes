@@ -1,19 +1,30 @@
 from collections.abc import Sequence
+from contextlib import suppress
 from datetime import UTC, datetime
-from uuid import UUID
+from uuid import UUID, uuid4
 
+from object_store.exceptions import BlobStorageDeleteError
 from sqlalchemy import delete, func, insert, literal
 from sqlalchemy.sql.selectable import Exists
 from sqlmodel import Session, col, select
 
 from backend.accounts.models import Role, User, UserRole, UserRoleLink
+from backend.announcements.images import (
+    ANNOUNCEMENT_IMAGE_PREFIX,
+    IMAGE_EXTENSIONS,
+    MAX_ANNOUNCEMENT_IMAGES,
+)
 from backend.announcements.models import (
     AnnoucementUpdate,
     Announcement,
     AnnouncementAudiencePreview,
+    AnnouncementImageLink,
+    AnnouncementImageRead,
     AnnouncementRecipient,
 )
 from backend.announcements.repository import AnnouncementRepository
+from backend.core.logger import logger
+from backend.storage.services.file_service import FileService
 
 
 def _matching_roles(roles: Sequence[UserRole] | None) -> Exists | None:
@@ -218,9 +229,75 @@ class AnnouncementManagementService:
         self._session.refresh(announcement)
         return announcement
 
-    async def delete_announcement(self, an_id: UUID) -> None:
+    async def add_image(
+        self,
+        an_id: UUID,
+        files: FileService,
+        *,
+        filename: str,
+        data: bytes,
+        content_type: str,
+    ) -> AnnouncementImageRead:
+        storage_key = (
+            f"{ANNOUNCEMENT_IMAGE_PREFIX}{an_id}/{uuid4().hex}."
+            f"{IMAGE_EXTENSIONS[content_type]}"
+        )
+        staged = False
         try:
             await self._get_owned(an_id, for_update=True)
+            count = self._session.exec(
+                select(func.count())
+                .select_from(AnnouncementImageLink)
+                .where(col(AnnouncementImageLink.announcement_id) == an_id)
+            ).one()
+            if count >= MAX_ANNOUNCEMENT_IMAGES:
+                raise ValueError(f"Attach up to {MAX_ANNOUNCEMENT_IMAGES} images")
+            file = await files.stage_file(
+                self._actor_id,
+                storage_key=storage_key,
+                original_name=filename,
+                data=data,
+                content_type=content_type,
+            )
+            staged = True
+            self._session.add(
+                AnnouncementImageLink(announcement_id=an_id, file_id=file.id)
+            )
+            response = AnnouncementImageRead(
+                id=file.id, file_id=file.id, filename=file.original_name
+            )
+            self._session.commit()
+        except BaseException:
+            self._session.rollback()
+            if staged:
+                with suppress(BlobStorageDeleteError):
+                    await files.delete_blob(storage_key)
+            raise
+        return response
+
+    async def delete_announcement(
+        self, an_id: UUID, files: FileService | None = None
+    ) -> None:
+        staged_keys: list[str] = []
+        try:
+            await self._get_owned(an_id, for_update=True)
+            links = self._session.exec(
+                select(AnnouncementImageLink).where(
+                    col(AnnouncementImageLink.announcement_id) == an_id
+                )
+            ).all()
+            if links:
+                if files is None:
+                    raise RuntimeError(
+                        "File service is required for attachment cleanup"
+                    )
+                file_ids = [link.file_id for link in links]
+                for link in links:
+                    self._session.delete(link)
+                self._session.flush()
+                for file_id in file_ids:
+                    file = await files.stage_delete_file(file_id)
+                    staged_keys.append(file.storage_key)
             self._session.execute(
                 delete(AnnouncementRecipient).where(
                     col(AnnouncementRecipient.announcement_id) == an_id
@@ -228,9 +305,18 @@ class AnnouncementManagementService:
             )
             await self._repo.delete(an_id)
             self._session.commit()
-        except Exception:
+        except BaseException:
             self._session.rollback()
             raise
+
+        if files is not None:
+            for storage_key in staged_keys:
+                try:
+                    await files.delete_blob(storage_key)
+                except BlobStorageDeleteError:
+                    logger.exception(
+                        "Announcement image cleanup failed: %s", storage_key
+                    )
 
     async def preview_all_users(
         self, announcement_id: UUID, *, roles: Sequence[UserRole] | None = None
