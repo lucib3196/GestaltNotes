@@ -25,7 +25,7 @@ from backend.courses.vector_store.course_vector_store_service import (
 )
 from backend.database.config import open_session
 from backend.indexer.indexer import IndexingService
-from backend.processing.celery_app import app
+from backend.core.celery_app import app
 from backend.processing.resources import (
     course_note_scope,
 )
@@ -38,7 +38,7 @@ from .models import (
     ProcessingStage,
     ProcessingStatus,
 )
-from .processing_run_repository import ProcessingRunRepository
+from .repository.processing_run_repository import ProcessingRunRepository
 from .tracking import processing_state
 
 

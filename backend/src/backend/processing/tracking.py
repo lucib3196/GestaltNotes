@@ -10,7 +10,7 @@ from backend.core.logger import logger
 from backend.database.config import open_session
 
 from .models import ProcessingStage, ProcessingStatus, ProcessingUpdate
-from .processing_run_repository import ProcessingRunRepository
+from .repository.processing_run_repository import ProcessingRunRepository
 
 
 def update_run(run_id: UUID, changes: ProcessingUpdate) -> None:

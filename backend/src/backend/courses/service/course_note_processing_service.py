@@ -6,7 +6,7 @@ from sqlmodel import Session
 
 from backend.courses.models import CourseNote, NoteOverview
 from backend.courses.repo.course_notes_repo import CourseNoteRepository
-from backend.courses.repo.lecture_processing_repo import LectureProcessingRepository
+from backend.processing.repository.lecture_processing import LectureProcessingRepository
 from backend.processing.exceptions import (
     LectureAlreadyProcessedError,
     LectureProcessingInProgressError,

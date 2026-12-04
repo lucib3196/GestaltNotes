@@ -19,7 +19,7 @@ from backend.courses.vector_store.course_vector_store_service import (
 )
 from backend.database.config import open_session
 from backend.indexer.indexer import IndexingService
-from backend.processing.processing_run_repository import ProcessingRunRepository
+from backend.processing.repository.processing_run_repository import ProcessingRunRepository
 from backend.storage import FileService
 
 

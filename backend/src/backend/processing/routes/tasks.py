@@ -1,7 +1,7 @@
 from celery.result import AsyncResult
 from fastapi.routing import APIRouter
 
-from backend.processing.celery_app import app
+from backend.core.celery_app import app
 from backend.processing.models import ProcessingStatus, TaskResponse
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])

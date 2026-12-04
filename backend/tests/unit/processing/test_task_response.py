@@ -4,7 +4,7 @@ import pytest
 from celery import states
 
 from backend.processing.models import ProcessingStatus
-from backend.web.processing import tasks
+from backend.processing.routes import tasks
 
 
 def test_task_states_include_celery_builtins():
