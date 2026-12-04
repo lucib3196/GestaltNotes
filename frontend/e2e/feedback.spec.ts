@@ -24,10 +24,11 @@ for (const role of ['STUDENT', 'EDUCATOR']) {
       clipboardData.items.add(new File([bytes], 'screenshot.png', { type: 'image/png' }));
       element.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData }));
     });
-    await page.getByRole('button', { name: 'Preview', exact: true }).click();
     const preview = page.getByRole('region', { name: 'Feedback preview' });
     await expect(preview.getByRole('heading', { name: marker })).toBeVisible();
     await expect(preview.getByRole('img')).toBeVisible();
+    await expect(editor).toBeVisible();
+    await expect(page.getByRole('img')).toHaveCount(1);
     await page.getByRole('button', { name: 'Submit feedback', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Thanks!' })).toBeVisible();
     await page.reload();
@@ -139,9 +140,28 @@ for (const width of [390, 1440]) {
     await signIn(page, 'STUDENT');
     await page.getByRole('link', { name: 'Feedback', exact: true }).click();
     await page.getByRole('textbox', { name: 'What would you like us to know?' }).fill('## PLAYTEST layout\n\nDetailed feedback with **Markdown**.');
-    await page.getByRole('button', { name: 'Preview', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'PLAYTEST layout' })).toBeVisible();
+    const editorBox = await page.getByRole('textbox', { name: 'What would you like us to know?' }).boundingBox();
+    const previewBox = await page.getByRole('region', { name: 'Feedback preview' }).boundingBox();
+    expect(editorBox).toBeTruthy();
+    expect(previewBox).toBeTruthy();
+    if (width >= 768) expect(previewBox!.x).toBeGreaterThan(editorBox!.x + editorBox!.width);
+    else expect(previewBox!.y).toBeGreaterThan(editorBox!.y);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`feedback-${width}.png`), fullPage: true });
+    const editor = page.getByRole('textbox', { name: 'What would you like us to know?' });
+    await editor.fill(Array.from({ length: 70 }, (_, index) => `Paragraph ${index}: Detailed feedback with **Markdown**.`).join('\n\n'));
+    const preview = page.getByRole('region', { name: 'Feedback preview' });
+    const scroll = await preview.evaluate(element => {
+      const pageTop = window.scrollY;
+      element.scrollTop = 250;
+      const heading = element.querySelector('h2')!;
+      return { scrollTop: element.scrollTop, overflows: element.scrollHeight > element.clientHeight, pageStayed: window.scrollY === pageTop, headingOffset: heading.getBoundingClientRect().top - element.getBoundingClientRect().top };
+    });
+    expect(scroll.overflows).toBe(true);
+    expect(scroll.scrollTop).toBe(250);
+    expect(scroll.pageStayed).toBe(true);
+    expect(Math.abs(scroll.headingOffset)).toBeLessThan(3);
+
   });
 }

@@ -1,4 +1,3 @@
-import { ImagePreview } from "./ImagePreview";
 import { useRef, useState } from "react";
 import type { ClipboardEvent, FormEvent } from "react";
 import { useAuth } from "../Auth";
@@ -23,7 +22,6 @@ export default function FeedbackForm({
   const { user } = useAuth();
   const [category, setCategory] = useState<Category>("other");
   const [description, setDescription] = useState("");
-  const [preview, setPreview] = useState(false);
   const editor = useRef<HTMLTextAreaElement>(null);
   const [followUp, setFollowUp] = useState(false);
   const [images, setImages] = useState<File[]>([]);
@@ -91,9 +89,10 @@ export default function FeedbackForm({
     }
   }
   return (
+    <div className="grid items-start gap-6 md:grid-cols-2">
     <form
       onSubmit={submit}
-      className="max-w-3xl space-y-5 rounded-2xl border border-border bg-surface p-6"
+      className="min-w-0 w-full space-y-5 rounded-2xl border border-border bg-surface p-6"
     >
       <h2 className="text-xl font-semibold">Submit feedback</h2>
       <fieldset disabled={pending} className="space-y-5 disabled:opacity-60">
@@ -113,11 +112,7 @@ export default function FeedbackForm({
           </select>
         </label>
         <p id="feedback-category-description" className="text-sm text-text-muted">{categoryDescriptions[category]}</p>
-        <div className="flex gap-3" role="group" aria-label="Editor mode">
-          <button type="button" className="rounded-lg border border-border px-3 py-2 aria-pressed:bg-accent aria-pressed:text-bg" aria-pressed={!preview} onClick={() => setPreview(false)}>Write Markdown</button>
-          <button type="button" className="rounded-lg border border-border px-3 py-2 aria-pressed:bg-accent aria-pressed:text-bg" aria-pressed={preview} onClick={() => setPreview(true)}>Preview</button>
-        </div>
-        <label className={preview ? "hidden" : "block"}>
+        <label className="block min-w-0">
           What would you like us to know?
           <textarea
             ref={editor}
@@ -125,12 +120,11 @@ export default function FeedbackForm({
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             onPaste={paste}
-            rows={6}
-            className="mt-2 block w-full rounded-lg border border-border bg-surface-strong p-3"
+            rows={14}
+            className="mt-2 block min-h-80 w-full resize-y rounded-lg border border-border bg-surface-strong p-3"
             placeholder="Describe what happened or what could be better. Paste screenshots here."
           />
         </label>
-        {preview ? <section aria-label="Feedback preview" className="min-h-40 rounded-lg border border-border p-3">{description ? <FeedbackMarkdown text={description} images={images} /> : <p>Write feedback to preview it here.</p>}</section> : null}
         <label className="block">
           Screenshots
           <input
@@ -147,10 +141,9 @@ export default function FeedbackForm({
         <p className="text-sm text-text-muted">
           Paste or select up to 5 images, 5 MB each.
         </p>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-wrap gap-3">
           {images.map((file, index) => (
-            <div key={index} className="rounded-xl border border-border p-3">
-              <ImagePreview file={file} />
+            <div key={file.name}>
               <button
                 type="button"
                 onClick={() =>
@@ -185,5 +178,16 @@ export default function FeedbackForm({
         </button>
       </fieldset>
     </form>
+    <section
+      aria-label="Feedback preview"
+      tabIndex={0}
+      className="relative h-[32rem] min-w-0 overflow-auto overscroll-contain rounded-2xl border border-border bg-surface md:sticky md:top-6 md:h-[calc(100dvh-8rem)] md:max-h-[56rem]"
+    >
+      <h2 className="sticky top-0 z-10 border-b border-border bg-bg px-6 py-4 text-xl font-semibold">Markdown preview</h2>
+      <div className="min-w-0 p-6">
+        {description ? <FeedbackMarkdown text={description} images={images} /> : <p className="text-text-muted">Your formatted feedback will appear here as you write.</p>}
+      </div>
+    </section>
+    </div>
   );
 }

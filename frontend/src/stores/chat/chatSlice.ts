@@ -3,10 +3,7 @@ import type { ChatStore, ChatSlice } from "./state";
 import { ConfigSchema } from "./config";
 
 export type ChatSliceCreator = StateCreator<ChatStore, [], [], ChatSlice>;
-// course_collection_name:
-//         "course_Mechanics 101_76a8ff6248a1487ca75ded3d76dba8fc",
-//       embedding_model: "gemini-embedding-001",
-//       course_name: "Mechanics 101",
+
 export function createChatSessionSlice<
   Store extends ChatStore = ChatStore,
 >(): ChatSliceCreator {
@@ -16,6 +13,16 @@ export function createChatSessionSlice<
       course_collection_name: null,
       embedding_model: null,
       course_name: null,
+    }),
+    courseSelectionInitialized: false,
+    initializeCourse: (updates) => set((state) => {
+      if (state.courseSelectionInitialized) return state;
+      return {
+        courseSelectionInitialized: true,
+        config: state.config.course_collection_name
+          ? state.config
+          : ConfigSchema.parse({ ...state.config, ...updates }),
+      };
     }),
     assistant: { id: "agent", label: "agent", description: null },
     setModel: (model) =>
@@ -84,6 +91,7 @@ export function createChatSessionSlice<
       }),
     updateConfig: (updates) =>
       set((state) => ({
+        courseSelectionInitialized: state.courseSelectionInitialized || "course_collection_name" in updates,
         config: ConfigSchema.parse({ ...state.config, ...updates }),
       })),
   });

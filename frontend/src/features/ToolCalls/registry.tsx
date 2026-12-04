@@ -15,6 +15,7 @@ import { flowDiagramDataSchema } from "./MermaidDiagram/schema";
 export type ToolEntry = {
   render: ToolRenderer;
   compact: boolean;
+  presentation?: "context" | "result";
 };
 export type ToolRenderer = (data: unknown) => ReactNode;
 
@@ -79,7 +80,10 @@ const mermaidEntry = createToolEntry(renderMermaidDiagram);
 const questionsEntry = createToolEntry(renderQuestions);
 const flashcardsEntry = createToolEntry(renderFlashcards);
 const legacySourcesEntry = createToolEntry(renderLegacySources);
-const noteBlockSourcesEntry = createToolEntry(renderNoteBlockSources);
+const noteBlockSourcesEntry: ToolEntry = {
+  ...createToolEntry(renderNoteBlockSources),
+  presentation: "context",
+};
 const webSearchEntry = createToolEntry(renderWebSearchSources, true);
 
 // Artifact kinds take precedence; tool names remain supported as aliases.

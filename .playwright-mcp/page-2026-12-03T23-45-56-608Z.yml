@@ -1,0 +1,35 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - region "Notifications Alt+T"
+    - generic [ref=e3]:
+      - navigation [ref=e4]:
+        - generic [ref=e5]:
+          - navigation "Primary views" [ref=e7]:
+            - link "Home" [ref=e8] [cursor=pointer]:
+              - /url: /
+            - link "Chat" [ref=e9] [cursor=pointer]:
+              - /url: /chat
+          - generic [ref=e10]:
+            - button "Switch to light mode" [pressed] [ref=e11]
+            - link "Sign Up / Log In" [ref=e20] [cursor=pointer]:
+              - /url: /login
+      - main [ref=e21]:
+        - main [ref=e22]:
+          - generic [ref=e23]:
+            - generic [ref=e24]:
+              - paragraph [ref=e25]: GestaltNotes
+              - heading "A place to ask, learn, and make sense of your courses." [level=1] [ref=e26]
+              - paragraph [ref=e27]: Start a conversation about what you’re learning. Choose a course for help with its materials, or use Default for general questions.
+              - link "Get Started" [ref=e29] [cursor=pointer]:
+                - /url: /login
+            - region "Ways to get started" [ref=e30]:
+              - article [ref=e31]:
+                - heading "Ask a question" [level=2] [ref=e32]
+                - paragraph [ref=e33]: Explore a topic, break down a difficult concept, or work through a problem.
+              - article [ref=e34]:
+                - heading "Choose a course" [level=2] [ref=e35]
+                - paragraph [ref=e36]: Select an available course in chat to use its materials for your questions.
+              - article [ref=e37]:
+                - heading "Keep it general" [level=2] [ref=e38]
+                - paragraph [ref=e39]: Leave the course picker on Default for questions beyond your courses.
+  - paragraph [ref=e40]: Running in emulator mode. Do not use with production credentials.
