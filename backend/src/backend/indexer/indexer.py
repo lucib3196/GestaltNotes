@@ -1,8 +1,9 @@
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
+import sqlmodel
 from typing import TypeVar
 from uuid import UUID
-
+from sqlmodel import SQLModel
 from langchain_core.documents import Document
 from langchain_core.vectorstores import VectorStore
 from pydantic import BaseModel
@@ -25,7 +26,7 @@ class DocumentBuilder[ModelT: BaseModel](ABC):
         ...
 
 
-class IndexingService[ModelT: BaseModel, UpdateT: BaseModel]:
+class IndexingService[ModelT: SQLModel, UpdateT: BaseModel]:
     def __init__(
         self,
         repo: Repository[ModelT, UpdateT],

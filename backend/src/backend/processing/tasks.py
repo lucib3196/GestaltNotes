@@ -15,6 +15,7 @@ from langchain.chat_models import init_chat_model
 from lecture_processor.api import process_lecture
 from lecture_processor.graph.context import ExtractionContext, FailureConfig
 
+from backend.core.celery_app import app
 from backend.core.logger import logger
 from backend.courses.repo.note_blocks_repo import NoteBlockRepo
 from backend.courses.service.document_builder import NoteBlockDocumentBuilder
@@ -23,12 +24,11 @@ from backend.courses.utils import parse_lecture_document
 from backend.courses.vector_store.course_vector_store_service import (
     CourseVectorStoreService,
 )
+from backend.storage.schema import FileUpload
 from backend.database.config import open_session
 from backend.indexer.indexer import IndexingService
-from backend.core.celery_app import app
-from backend.processing.resources import (
-    course_note_scope,
-)
+from backend.processing.resources import course_note_scope, processing_run_scope
+
 
 from .models import (
     LectureProcessingInput,
@@ -40,6 +40,94 @@ from .models import (
 )
 from .repository.processing_run_repository import ProcessingRunRepository
 from .tracking import processing_state
+
+
+@app.task(bind=True, pydantic=True)
+async def extract_lecture_content(
+    self: Task, data: LectureProcessingInput
+) -> dict[str, Any]:
+    started = perf_counter()
+    task_id = self.request.id
+    logger.info(
+        "Lecture Extraction started task_id=%s course_id=%s note_id=%s",
+        task_id,
+        data.course_id,
+        data.note_id,
+    )
+    with processing_run_scope() as run_service:
+        run = await run_service.create(
+            run=ProcessingRun(
+                celery_task_id=UUID(self.request.id),
+                task_type="lecture_extraction",
+                status=ProcessingStatus.STARTED,
+                stage=ProcessingStage.VALIDATING,
+                attempt_count=1,
+            ),
+            make_association=lambda run_id: LectureProcessingRun(
+                run_id=run_id,
+                note_id=data.note_id,
+            ),
+        )
+    try:
+        state = LectureProcessingState(**data.model_dump(), run_id=run.id)
+    except (Ignore, Retry, Reject):
+        raise
+    except Exception:
+        logger.exception(
+            "Lecture processing failed: task_id=%s course_id=%s "
+            "note_id=%s elapsed_seconds=%.2f",
+            task_id,
+            data.course_id,
+            data.note_id,
+            perf_counter() - started,
+        )
+        raise
+
+
+@app.task(bind=True, pydantic=True)
+def extract_content(self: Task, data: FileUpload) -> str:
+    return asyncio.run(_extract_content(self, data))
+
+
+async def _extract_content(self: Task, data: FileUpload) -> str:
+    task_id = self.request.id
+
+    extraction_context = ExtractionContext(
+        model=init_chat_model(
+            model_provider="google_genai",
+            model="gemini-3.5-flash",
+        ),
+        failure=FailureConfig(policy="strict"),
+    )
+
+    with processing_run_scope() as pr:
+        run = await pr.create(
+            run=ProcessingRun(
+                celery_task_id=UUID(self.request.id),
+                task_type="lecture_processing",
+                status=ProcessingStatus.STARTED,
+                stage=ProcessingStage.VALIDATING,
+                attempt_count=1,
+            )
+        )
+
+    async with processing_state(
+        task=self, run_id=run.id, stage=ProcessingStage.EXTRACTING, final_stage=False
+    ):
+        with TemporaryDirectory() as temp_dir:
+            pdf_path = Path(temp_dir) / Path(data.filename).name
+            pdf_path.write_bytes(data.data)
+
+            extracted_result = process_lecture(
+                source=pdf_path, context=extraction_context
+            )
+            if extracted_result is None:
+                raise ValueError("Failed to extract from the note blocks")
+        
+    async with processing_state(
+        task=self, run_id=run.id, stage=ProcessingStage.SAVING_BLOCKS, final_stage=False
+    ):
+        pass
 
 
 @app.task(bind=True, pydantic=True)
@@ -88,7 +176,6 @@ def process_lecture_file(self: Task, data: LectureProcessingInput) -> dict[str, 
 @app.task(bind=True, pydantic=True)
 def extract_lecture_content(self: Task, data: LectureProcessingState) -> dict:
     started = perf_counter()
-
     note_id = data.note_id
     with (
         processing_state(

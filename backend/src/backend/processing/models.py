@@ -141,9 +141,6 @@ class ProcessingRunRead(ProcessingRunBase):
 
 class ProcessingUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
-
-    celery_task_id: UUID | None = None
-    task_type: str | None = None
     status: ProcessingStatus | None = None
     stage: ProcessingStage | None = None
     attempt_count: int | None = Field(default=None, ge=0)

@@ -1,3 +1,5 @@
+from backend.processing.routes.tasks import router as tasks_router
+
 from .accounts import account_routes
 from .annoucements.admin import router as announcement_admin_router
 from .annoucements.announcements import router as announcements_router
@@ -8,7 +10,6 @@ from .feedback.routes import admin_router as feedback_admin_router
 from .feedback.routes import router as feedback_router
 from .generated_content.mcq import router as mcq_router
 from .health.health import router as health_router
-from .processing import processing_routes
 from .storage.files import router as files_router
 
 ALL_ROUTES = [
@@ -21,7 +22,7 @@ ALL_ROUTES = [
     mcq_router,
     health_router,
     *account_routes,
-    *processing_routes,
+    tasks_router,
     prompt_router,
     feedback_router,
     feedback_admin_router,

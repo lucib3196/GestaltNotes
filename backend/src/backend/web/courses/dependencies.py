@@ -18,7 +18,6 @@ from backend.courses.models import (
 )
 from backend.courses.repo.course_notes_repo import CourseNoteRepository
 from backend.courses.repo.course_repo import CourseRepo
-from backend.processing.repository.lecture_processing import LectureProcessingRepository
 from backend.courses.repo.note_blocks_repo import NoteBlockRepo
 from backend.courses.service.course_management import CourseManagementService
 from backend.courses.service.course_note_processing_service import (
@@ -33,6 +32,7 @@ from backend.courses.vector_store.course_vector_store_service import (
 )
 from backend.database import SessionDep
 from backend.indexer.indexer import IndexingService
+from backend.processing.repository.lecture_processing import LectureProcessingRepository
 from backend.web.accounts.dependencies import CurrentUserDep, EducatorDep
 from backend.web.courses.http import course_http_exception
 from backend.web.storage.dependency import FileServiceDep

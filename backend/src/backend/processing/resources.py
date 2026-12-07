@@ -19,9 +19,18 @@ from backend.courses.vector_store.course_vector_store_service import (
 )
 from backend.database.config import open_session
 from backend.indexer.indexer import IndexingService
-from backend.processing.repository.processing_run_repository import ProcessingRunRepository
+from backend.processing.repository.processing_run_repository import (
+    ProcessingRunRepository,
+)
 from backend.storage import FileService
+from backend.processing.service.processing_service import ProcessingRunService
 
+
+
+@contextmanager
+def processing_run_scope() -> Generator[ProcessingRunService, None, None]:
+    with open_session() as session:
+        yield ProcessingRunService(session, ProcessingRunRepository(session))
 
 def create_storage() -> BlobStorage:
     """Initialize Firebase in the calling process before opening its bucket."""
@@ -81,7 +90,4 @@ def block_builder() -> Generator[NoteBlockDocumentBuilder, None, None]:
     yield NoteBlockDocumentBuilder()
 
 
-@contextmanager
-def processing_run_scope() -> Generator[ProcessingRunRepository, None, None]:
-    with open_session() as session:
-        yield ProcessingRunRepository(session)
+

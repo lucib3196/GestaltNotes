@@ -5,13 +5,13 @@ import pytest
 
 from backend.accounts.models import User
 from backend.courses.models import Course, CourseContentType, CourseNote
-from backend.processing.repository.lecture_processing import LectureProcessingRepository
 from backend.processing.models import (
     LectureProcessingRun,
     ProcessingRun,
     ProcessingStage,
     ProcessingStatus,
 )
+from backend.processing.repository.lecture_processing import LectureProcessingRepository
 from backend.storage.models import File
 
 
