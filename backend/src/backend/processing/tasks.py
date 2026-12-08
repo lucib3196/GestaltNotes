@@ -24,13 +24,6 @@ from backend.database.config import open_session
 from backend.indexer.indexer import IndexingService
 from backend.processing.resources import course_note_scope
 
-from .lifecycle import (
-    EMBED_TIME_LIMIT,
-    begin_vector_write,
-    complete_vector_write,
-    note_mutation_lock,
-    require_live_run,
-)
 from .models import (
     LectureProcessingInput,
     ProcessingStage,

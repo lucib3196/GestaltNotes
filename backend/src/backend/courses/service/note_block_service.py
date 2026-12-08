@@ -20,7 +20,7 @@ from backend.courses.exceptions import (
 from backend.courses.models import NOTE_BLOCK_CONTENT_MODELS, NoteBlock, NoteBlockUpdate
 from backend.courses.repo.note_blocks_repo import NoteBlockRepo
 from backend.indexer.indexer import IndexingService
-from backend.processing.lifecycle import ensure_deletable, note_mutation_lock
+
 
 
 class NoteBlockService:

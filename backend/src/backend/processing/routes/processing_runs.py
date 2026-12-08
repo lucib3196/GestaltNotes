@@ -12,12 +12,6 @@ from backend.core.logger import logger
 from backend.courses.exceptions import CourseNoteNotFoundError
 from backend.database import SessionDep
 from backend.processing.exceptions import LectureProcessingRunNotFoundError
-from backend.processing.lifecycle import (
-    ProcessingConflict,
-    request_stop,
-    reserve_run,
-    task_ids,
-)
 from backend.processing.models import (
     LectureProcessingInput,
     LectureProcessingStatusRead,

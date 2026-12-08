@@ -8,7 +8,7 @@ from celery.exceptions import Ignore, Reject, Retry
 from backend.core.logger import logger
 from backend.database.config import open_session
 
-from .lifecycle import confirm_stop, require_live_run
+
 from .models import (
     LectureProcessingRun,
     ProcessingStage,
