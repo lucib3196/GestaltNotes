@@ -1,19 +1,24 @@
-import asyncio
-from collections.abc import Generator, AsyncGenerator
-from contextlib import contextmanager, asynccontextmanager
-import fastapi
+from collections.abc import Generator
+from contextlib import contextmanager
 from uuid import UUID
 
 from celery import Task
 from celery.exceptions import Ignore, Reject, Retry
 
 from backend.core.logger import logger
+from backend.database.config import open_session
 
-from .models import ProcessingStage, ProcessingStatus, ProcessingUpdate
+from .lifecycle import confirm_stop, require_live_run
+from .models import (
+    LectureProcessingRun,
+    ProcessingStage,
+    ProcessingStatus,
+    ProcessingUpdate,
+)
 from .resources import processing_run_scope
 
 
-async def update_run(
+def update_run(
     run_id: UUID,
     status: ProcessingStatus,
     stage: ProcessingStage,
@@ -23,7 +28,7 @@ async def update_run(
     """Record an interruption without replacing the original exception."""
     try:
         with processing_run_scope() as service:
-            await service.update_run(
+            service.update_run(
                 run_id,
                 ProcessingUpdate(
                     status=status,
@@ -56,7 +61,7 @@ def publish_progress(
         )
     except Exception:
         logger.warning(
-            "Could not publish processing progress: " "run_id=%s task_id=%s stage=%s",
+            "Could not publish processing progress: run_id=%s task_id=%s stage=%s",
             run_id,
             task.request.id,
             stage.value,
@@ -64,31 +69,44 @@ def publish_progress(
         )
 
 
-@asynccontextmanager
-async def processing_state(
+def check_run(run_id: UUID) -> None:
+    with open_session() as session:
+        association = session.get(LectureProcessingRun, run_id)
+        if association is None:
+            from .lifecycle import RunStopped
+
+            raise RunStopped()
+        confirm_stop(session, association.note_id, run_id)
+        require_live_run(session, run_id, association.note_id)
+
+
+@contextmanager
+def processing_state(
     *,
     task: Task,
     run_id: UUID,
     stage: ProcessingStage,
     final_stage: bool = False,
-) -> AsyncGenerator[None]:
+) -> Generator[None]:
 
-    await update_run(run_id, status=ProcessingStatus.PROGRESS, stage=stage)
+    check_run(run_id)
+    update_run(run_id, status=ProcessingStatus.PROGRESS, stage=stage)
     publish_progress(task, run_id, ProcessingStatus.PROGRESS, stage)
     try:
         yield
 
+        check_run(run_id)
         if final_stage:
-            await update_run(run_id, status=ProcessingStatus.SUCCESS, stage=stage)
+            update_run(run_id, status=ProcessingStatus.SUCCESS, stage=stage)
 
     except (Ignore, Reject):
         raise
 
     except Retry:
-        await update_run(run_id, status=ProcessingStatus.RETRY, stage=stage)
+        update_run(run_id, status=ProcessingStatus.RETRY, stage=stage)
 
         raise
 
     except Exception as exc:
-        await update_run(run_id, status=ProcessingStatus.FAILURE, stage=stage, exc=exc)
+        update_run(run_id, status=ProcessingStatus.FAILURE, stage=stage, exc=exc)
         raise

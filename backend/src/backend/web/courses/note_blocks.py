@@ -10,6 +10,7 @@ from backend.courses.exceptions import (
     NoteBlockValidationError,
 )
 from backend.courses.models import NoteBlock, NoteBlockRead, NoteBlockUpdate
+from backend.processing.lifecycle import ProcessingConflict
 from backend.web.courses.dependencies import (
     NoteBlockServiceDep,
     OwnedNoteBlockDep,
@@ -25,6 +26,8 @@ router = APIRouter(
 
 def block_http_exception(exc: Exception, *, operation: str) -> HTTPException:
     """Keep block validation errors distinct from persistence/provider failures."""
+    if isinstance(exc, ProcessingConflict):
+        return HTTPException(status.HTTP_409_CONFLICT, str(exc))
     if isinstance(exc, HTTPException):
         return exc
     if isinstance(exc, NoteBlockNotFoundError):

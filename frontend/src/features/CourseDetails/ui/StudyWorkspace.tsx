@@ -30,15 +30,16 @@ export default function StudyWorkspace() {
   }
 
   const previewKey = `${note.course_id}:${note.id}:${note.file_id}`;
-  const latestStatus = note.processing.latest_run?.status;
-
-  const processingMessage = note.processing.has_succeeded
-    ? null
-    : activeRun(latestStatus)
-      ? "Processing is in progress. Some study materials may not be available yet."
-      : latestStatus === "FAILURE" || latestStatus === "REVOKED"
-        ? "Processing did not finish. Any available study materials are shown below."
-        : "Study materials will appear after this resource is processed.";
+  const currentRun = note.processing.active_run ?? note.processing.latest_run;
+  const processingMessage = note.processing.active_run?.cancellation_requested_at
+    ? "Stop requested. Waiting for current work to finish safely."
+    : note.processing.active_run || activeRun(currentRun?.status)
+      ? "A job is in progress. Available study materials are shown below."
+      : currentRun?.status === "FAILURE" || currentRun?.status === "REVOKED"
+        ? "The latest job did not finish. Available study materials are shown below."
+        : note.processing.has_blocks || note.processing.has_succeeded
+          ? null
+          : "Study materials will appear after this resource is extracted.";
 
   return (
     <section

@@ -22,15 +22,15 @@ from backend.indexer.indexer import IndexingService
 from backend.processing.repository.processing_run_repository import (
     ProcessingRunRepository,
 )
-from backend.storage import FileService
 from backend.processing.service.processing_service import ProcessingRunService
-
+from backend.storage import FileService
 
 
 @contextmanager
 def processing_run_scope() -> Generator[ProcessingRunService, None, None]:
     with open_session() as session:
         yield ProcessingRunService(session, ProcessingRunRepository(session))
+
 
 def create_storage() -> BlobStorage:
     """Initialize Firebase in the calling process before opening its bucket."""
@@ -88,6 +88,3 @@ def course_note_scope(
 @contextmanager
 def block_builder() -> Generator[NoteBlockDocumentBuilder, None, None]:
     yield NoteBlockDocumentBuilder()
-
-
-

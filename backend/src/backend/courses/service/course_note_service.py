@@ -24,6 +24,7 @@ from backend.courses.models import (
 from backend.courses.repo.course_notes_repo import CourseNoteRepository
 from backend.courses.service.course_management import CourseManagementService
 from backend.courses.service.note_block_service import NoteBlockService
+
 from backend.storage import FileService
 from backend.storage.models import File
 from backend.storage.utils import normalize_storage_key
@@ -171,14 +172,17 @@ class CourseNoteService:
         note = await self._notes.get_required(note_id)
         await self._access.require_owner(note.course_id, user)
 
+        stop_for_deletion(self._session, note_id)
         try:
-            file_id = note.file_id
-            # Keep source records available until vector cleanup finishes.
-            await self._blocks.delete_by_note_id(note_id, commit=False)
-            await self._notes.delete(note_id)
-            file = await self._files.stage_delete_file(file_id)
-            storage_key = file.storage_key
-            self._session.commit()
+            with note_mutation_lock(self._session, note_id):
+                ensure_deletable(self._session, note_id)
+                file_id = note.file_id
+                # Hold the mutation lock through vector and row cleanup.
+                await self._blocks.delete_by_note_id(note_id, commit=False)
+                await self._notes.delete(note_id)
+                file = await self._files.stage_delete_file(file_id)
+                storage_key = file.storage_key
+                self._session.commit()
         except Exception:
             self._session.rollback()
             raise

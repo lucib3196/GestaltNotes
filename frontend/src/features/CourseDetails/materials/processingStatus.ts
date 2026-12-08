@@ -10,7 +10,9 @@ export type DisplayStatus =
   | "retrying"
   | "failed"
   | "revoked"
-  | "checking";
+  | "checking"
+  | "stopping"
+  | "waiting";
 
 export const activeRun = (status: ProcessingStatus | null | undefined) =>
   status === "PENDING" || status === "RECEIVED" ||
@@ -22,9 +24,11 @@ export function getDisplayStatus(
   state: TaskState | undefined,
   refreshing: boolean,
 ): DisplayStatus {
-  if (note.processing.has_succeeded) return "processed";
   if (starting) return "starting";
   if (refreshing) return "checking";
+  const active = note.processing.active_run;
+  if (active?.cancellation_requested_at) return "stopping";
+  if (active && !activeRun(active.status)) return "waiting";
   switch (state) {
     case "PENDING":
     case "RECEIVED":
@@ -57,12 +61,12 @@ export function getDisplayStatus(
     case "SUCCESS":
       return "processed";
     default:
-      return "idle";
+      return note.processing.has_succeeded ? "processed" : "idle";
   }
 }
 
 export function isProcessingBusy(status: DisplayStatus): boolean {
-  return ["starting", "queued", "running", "retrying", "checking"].includes(
+  return ["starting", "queued", "running", "retrying", "checking", "stopping", "waiting"].includes(
     status,
   );
 }
@@ -73,5 +77,5 @@ export const stageLabels: Record<ProcessingStage, string> = {
   extracting: "Extracting lecture content…",
   saving_blocks: "Saving notes…",
   building_documents: "Building notes…",
-  indexing: "Indexing notes…",
+  indexing: "Embedding notes…",
 };

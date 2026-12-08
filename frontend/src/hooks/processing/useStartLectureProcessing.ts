@@ -13,7 +13,7 @@ export function useStartLectureProcessing() {
   const [error, setError] = useState<Error | null>(null);
 
   const startProcessing = useCallback(
-    async (courseId: string, noteId: string) => {
+    async (courseId: string, noteId: string, operation: "extract" | "reembed" = "extract") => {
       setLoading(true);
       setError(null);
       setTask(null);
@@ -24,11 +24,9 @@ export function useStartLectureProcessing() {
         }
 
         const token = await user.getIdToken();
-        const started = await ProcessingTasksAPI.startLecture(
-          token,
-          courseId,
-          noteId,
-        );
+        const started = operation === "reembed"
+          ? await ProcessingTasksAPI.reembedLecture(token, courseId, noteId)
+          : await ProcessingTasksAPI.startLecture(token, courseId, noteId);
         setTask(started);
         return started;
       } catch (cause) {

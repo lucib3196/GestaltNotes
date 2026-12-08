@@ -48,6 +48,12 @@ export function NoteOverviewBox({
         </span>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <ProcessingBadge status={processing.status} stage={processing.stage} />
+          {processing.updatedAt && (
+            <time dateTime={processing.updatedAt} className="text-xs text-text-muted"
+              title={new Date(processing.updatedAt).toLocaleString()}>
+              Updated {new Date(processing.updatedAt).toLocaleTimeString()}
+            </time>
+          )}
           <ProcessingActions {...processing.actions} />
 
         </div>

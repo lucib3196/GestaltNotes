@@ -15,6 +15,7 @@ from backend.courses.models import (
     CourseNoteUpdate,
     NoteOverview,
 )
+from backend.processing.lifecycle import ProcessingConflict
 from backend.web.accounts.dependencies import CurrentUserDep, EducatorDep
 from backend.web.courses.dependencies import (
     CourseNoteProcessingServiceDep,
@@ -139,6 +140,8 @@ async def remove_course_note(
     try:
         await service.delete(note_id, user=educator)
         return CourseNoteDelete(success=True, info="Course note deleted.")
+    except ProcessingConflict as exc:
+        raise HTTPException(409, str(exc)) from exc
     except CourseServiceException as e:
         raise course_http_exception(e) from e
 

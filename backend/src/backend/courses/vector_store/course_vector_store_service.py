@@ -185,6 +185,7 @@ class CourseVectorStoreService:
         embeddings = GoogleGenerativeAIEmbeddings(
             model=record.embedding_model,
             api_key=settings.GOOGLE_API_KEY,  # type: ignore
+            client_args={"timeout": 60},
         )
         if record.provider == VectorstoreProvider.POSTGRES:
             vector_store = PGVector(
@@ -193,6 +194,7 @@ class CourseVectorStoreService:
                 connection=connection_url.render_as_string(hide_password=False),
                 use_jsonb=True,
                 async_mode=async_mode,
+                engine_args={"connect_args": {"options": "-c statement_timeout=60000"}},
             )
         else:
             vector_store = AstraDBVectorStore(

@@ -1,3 +1,6 @@
+from celery.exceptions import Ignore
+
+
 class LectureProcessingError(Exception):
     """Base error for lecture-processing operations."""
 
@@ -16,3 +19,11 @@ class LectureAlreadyProcessedError(LectureProcessingError):
 
 class LectureProcessingInProgressError(LectureProcessingError):
     """The note already has a queued, running, or retrying run."""
+
+
+class ProcessingConflict(ValueError):
+    """Another job or an unresolved writer prevents this operation."""
+
+
+class RunStopped(Ignore):
+    """This queued delivery no longer has permission to mutate the note."""

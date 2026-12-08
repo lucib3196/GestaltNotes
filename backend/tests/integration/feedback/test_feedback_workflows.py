@@ -88,11 +88,7 @@ async def test_delete_feedback_with_attachment_cleans_records_and_blob(
     created = await service.create(
         owner.id,
         FeedbackCreate(description="PLAYTEST deletion"),
-        [
-            FileUpload(
-                filename="screen.png", data=b"image", content_type="image/png"
-            )
-        ],
+        [FileUpload(filename="screen.png", data=b"image", content_type="image/png")],
     )
     await service.delete_by_user(owner.id, created.id)
     assert db_session.get(Feedback, created.id) is None

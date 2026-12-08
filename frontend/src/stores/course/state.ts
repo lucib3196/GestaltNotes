@@ -1,3 +1,4 @@
+import type { LectureProcessingStatus } from "../../services/processing";
 import type { Course, CourseNoteOverview } from "../../services/courses";
 
 export type CourseState = {
@@ -22,6 +23,7 @@ export type CourseNotesState = {
 
 export type CourseNoteActions = {
   setNotes: (notes: CourseNoteOverview[]) => void;
+  setNoteProcessing: (id: string, processing: LectureProcessingStatus) => void;
   
   removeNotes: (ids: string[]) => void;
 

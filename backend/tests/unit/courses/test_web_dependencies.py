@@ -15,6 +15,8 @@ from backend.courses.models import (
     CourseNoteUpdate,
 )
 from backend.courses.service.course_note_service import CourseNoteService
+from backend.processing.routes.processing_runs import router as processing_router
+from backend.processing.routes.processing_runs import start_lecture_processing
 from backend.web.accounts.dependencies import get_current_user
 from backend.web.courses import course_routes
 from backend.web.courses.dependencies import (
@@ -24,7 +26,6 @@ from backend.web.courses.dependencies import (
     get_readable_course_note,
 )
 from backend.web.courses.notes import get_note_overview, update_course_note
-from backend.web.courses.processing_runs import start_lecture_processing
 
 
 @pytest.mark.parametrize(
@@ -100,7 +101,7 @@ def dependency_calls(dependant):
 
 def test_route_permissions_and_registration():
     app = FastAPI()
-    for router in course_routes:
+    for router in [*course_routes, processing_router]:
         app.include_router(router)
     routes = {
         route.endpoint.__name__: route
@@ -146,9 +147,9 @@ async def test_update_passes_authenticated_actor():
     service.update.assert_awaited_once_with(note_id, update, user=educator)
 
 
-async def test_processing_uses_validated_note_and_course(monkeypatch):
+def test_processing_uses_validated_note_and_course(monkeypatch):
+    from backend.processing.routes import processing_runs
     from backend.storage.models import File
-    from backend.web.courses import processing_runs
 
     note = CourseNote(
         course_id=uuid4(),
@@ -165,17 +166,25 @@ async def test_processing_uses_validated_note_and_course(monkeypatch):
     )
     task = Mock(return_value=SimpleNamespace(id="task-id"))
     monkeypatch.setattr(processing_runs.process_lecture_file, "apply_async", task)
-    service = SimpleNamespace(assert_can_process=AsyncMock())
-    result = await start_lecture_processing(note.course_id, note.id, service, note)
-    assert result["task_id"] == "task-id"
+    run = SimpleNamespace(
+        id=uuid4(), celery_task_id=uuid4(), task_type="lecture_processing"
+    )
+    reservation = Mock(return_value=run)
+    monkeypatch.setattr(processing_runs, "reserve_run", reservation)
+    session = Mock()
+    result = start_lecture_processing(session, note)
+    reservation.assert_called_once_with(session, note.id, reembed=False)
+    assert result["task_id"] == str(run.celery_task_id)
     task.assert_called_once_with(
         args=[
             {
                 "course_id": str(note.course_id),
                 "note_id": str(note.id),
                 "file_id": str(note.file_id),
-            }
-        ]
+            },
+            str(run.id),
+        ],
+        task_id=str(run.celery_task_id),
     )
 
 
@@ -183,7 +192,7 @@ def test_block_reads_do_not_construct_indexing_and_mutations_are_scoped():
     from backend.web.courses import dependencies
 
     app = FastAPI()
-    for router in course_routes:
+    for router in [*course_routes, processing_router]:
         app.include_router(router)
     routes = {
         route.endpoint.__name__: route
@@ -244,7 +253,7 @@ async def test_block_mutation_scope_and_active_processing(
 
 async def test_processing_history_forwards_filters():
     from backend.processing.models import ProcessingStatus
-    from backend.web.courses.processing_runs import list_processing_runs
+    from backend.processing.routes.processing_runs import list_processing_runs
 
     service = SimpleNamespace(list_runs=AsyncMock(return_value=[]))
     note_id = uuid4()
@@ -414,7 +423,9 @@ async def test_lazy_indexer_reports_configuration_failure_when_used():
     stores.get_vectorstore.side_effect = LookupError("Not configured")
     repo = SimpleNamespace(get=AsyncMock(return_value=Mock()))
     factory = dependencies.get_indexer_factory(course, stores, repo)
-    service = dependencies.get_note_block_service(Mock(), repo, factory)
+    session = Mock()
+    session.exec.return_value.all.return_value = []
+    service = dependencies.get_note_block_service(session, repo, factory)
     stores.get_vectorstore.assert_not_called()
 
     with pytest.raises(HTTPException) as exc:
