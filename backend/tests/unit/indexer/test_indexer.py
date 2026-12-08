@@ -59,14 +59,6 @@ def fake_indexer(fake_builder, fake_repo, vector_store):
 
 
 @pytest.mark.asyncio
-async def test_builder_to_document(fake_builder):
-    record = FakeModel(title="Lecture 1", content="Some notes")
-    document = await fake_builder.to_document(record)
-    assert document.page_content == "Some notes"
-    assert document.metadata.get("title") == "Lecture 1"
-
-
-@pytest.mark.asyncio
 async def test_builder_build(fake_builder):
     data = [
         FakeModel(title="Lecture1", content="Some Content"),

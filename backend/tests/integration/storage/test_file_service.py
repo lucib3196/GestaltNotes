@@ -7,6 +7,8 @@ from backend.accounts.models import User
 from backend.storage.exceptions import FileNotFoundError
 from backend.storage.services.file_service import FileService
 
+pytestmark = pytest.mark.firebase
+
 
 def storage_key(name: str) -> str:
     return f"tests/storage/file-service/{uuid4().hex}/{name}"
@@ -31,22 +33,27 @@ def file_owner(db_session):
 
 
 @pytest.mark.asyncio
-async def test_stage_file_does_not_persist(file_service, file_owner, db_session):
+async def test_stage_file_does_not_persist(
+    file_service, file_owner, db_session, storage
+):
     key = storage_key("note.md")
     content = b"# Title\ncontent"
 
-    file = await file_service.stage_file(
-        file_owner,
-        storage_key=key,
-        original_name="note.md",
-        data=content,
-        content_type="text/markdown",
-    )
+    try:
+        file = await file_service.stage_file(
+            file_owner,
+            storage_key=key,
+            original_name="note.md",
+            data=content,
+            content_type="text/markdown",
+        )
 
-    assert await file_service.get_file(file.id) is not None
-    db_session.rollback()
-    with pytest.raises(FileNotFoundError):
-        assert await file_service.get_file(file.id) is None
+        assert await file_service.get_file(file.id) is not None
+        db_session.rollback()
+        with pytest.raises(FileNotFoundError):
+            await file_service.get_file(file.id)
+    finally:
+        await storage.delete(key)
 
 
 @pytest.mark.asyncio

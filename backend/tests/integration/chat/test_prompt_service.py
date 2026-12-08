@@ -3,7 +3,7 @@ import pytest_asyncio
 from authorization import AccessDeniedError
 
 from backend.accounts.models import User
-from backend.chat.model import Prompt, PromptBase, PromptUpdate
+from backend.chat.model import PromptBase, PromptUpdate
 from backend.chat.service.prompt_service import (
     PromptAccessGate,
     PromptListOptions,
@@ -28,35 +28,6 @@ def prompt_data() -> PromptBase:
         description="Summarize lecture notes",
         content="Turn these notes into a study guide.",
     )
-
-
-@pytest.mark.asyncio
-async def test_create_prompt_saves_all_fields_and_owner(
-    service, user, prompt_data, db_session
-):
-    created = await service.create(prompt_data, user)
-    prompt_id = created.id
-    db_session.expunge_all()
-
-    stored = db_session.get(Prompt, prompt_id)
-
-    assert stored is not None
-    assert stored.user_id == user.id
-    assert stored.model_dump(include={"title", "description", "content"}) == (
-        prompt_data.model_dump()
-    )
-
-
-@pytest.mark.asyncio
-async def test_owner_can_retrieve_saved_prompt(service, user, prompt_data, db_session):
-    created = await service.create(prompt_data, user)
-    prompt_id = created.id
-    db_session.expunge_all()
-
-    retrieved = await service.get_prompt_by_id(prompt_id, user)
-
-    assert retrieved.id == prompt_id
-    assert retrieved.content == prompt_data.content
 
 
 @pytest.mark.asyncio

@@ -7,6 +7,8 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
 from backend.feedback.models import Feedback, FeedbackRead
+from backend.feedback.service.feedback_service import FeedbackService
+from backend.storage.services.file_service import FileService
 from backend.web.accounts.dependencies import get_current_user, require_admin
 from backend.web.feedback.dependencies import get_feedback_service
 from backend.web.feedback.routes import admin_router, router
@@ -14,13 +16,13 @@ from backend.web.storage.dependency import get_file_service
 
 
 @pytest.fixture
-def routes():
+async def routes(mocker):
     app = FastAPI()
     app.include_router(router)
     app.include_router(admin_router)
     user = SimpleNamespace(id=uuid4())
-    service = AsyncMock()
-    files = AsyncMock()
+    service = mocker.create_autospec(FeedbackService, instance=True)
+    files = mocker.create_autospec(FileService, instance=True)
 
     async def current_user():
         return user
@@ -34,13 +36,10 @@ def routes():
     app.dependency_overrides[get_current_user] = current_user
     app.dependency_overrides[get_feedback_service] = feedback_service
     app.dependency_overrides[get_file_service] = file_service
-    return (
-        AsyncClient(transport=ASGITransport(app=app), base_url="http://test"),
-        app,
-        user,
-        service,
-        files,
-    )
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        yield client, app, user, service, files
 
 
 async def test_submit_images(routes):

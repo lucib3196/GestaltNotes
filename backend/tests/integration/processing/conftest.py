@@ -12,6 +12,8 @@ from backend.processing.repository.processing_run_repository import (
 )
 from backend.processing.service.processing_service import ProcessingRunService
 from backend.storage.models import File
+from tests.integration.processing.fakes import FakeAssociation, ProcessingTestTarget
+from tests.support.clock import frozen_time as frozen_time
 from tests.support.processing import (
     processing_lock as processing_lock_fixture,
 )
@@ -88,3 +90,23 @@ def add_lecture_run(db_session, lecture_repository):
 @pytest.fixture
 def records(lecture_repository, lecture_notes, add_lecture_run):
     return lecture_repository, lecture_notes, add_lecture_run
+
+
+@pytest.fixture
+def target(db_session):
+    record = ProcessingTestTarget()
+    db_session.add(record)
+    db_session.commit()
+    return record
+
+
+@pytest.fixture
+def association(db_session):
+    return FakeAssociation(db_session)
+
+
+@pytest.fixture
+def service(db_session, association, processing_lock):
+    return ProcessingRunService(
+        db_session, ProcessingRunRepository(db_session), association
+    )

@@ -12,13 +12,13 @@ from backend.processing.service.processing_service import ACTIVE_STATUSES
 
 
 class ProcessingTestTarget(SQLModel, table=True):
-    __tablename__ = "processing_test_target" # type: ignore
+    __tablename__ = "processing_test_target"  # type: ignore
     id: UUID = Field(default_factory=uuid4, primary_key=True)
     label: str = "original"
 
 
 class ProcessingTestLink(SQLModel, table=True):
-    __tablename__ = "processing_test_link" # type: ignore
+    __tablename__ = "processing_test_link"  # type: ignore
     run_id: UUID = Field(primary_key=True, foreign_key="processing_run.id")
     target_id: UUID = Field(foreign_key="processing_test_target.id")
 

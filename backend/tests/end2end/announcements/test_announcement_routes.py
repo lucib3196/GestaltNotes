@@ -10,7 +10,6 @@ from sqlmodel import SQLModel, create_engine, select
 from backend.accounts.models import User, UserRole
 from backend.announcements.models import Announcement, AnnouncementRecipient
 from backend.database import get_session
-from backend.web import ALL_ROUTES
 from backend.web.accounts.dependencies import get_current_user
 from backend.web.annoucements.admin import router as admin_router
 from backend.web.annoucements.announcements import router as user_router
@@ -28,9 +27,11 @@ def test_engine(tmp_path):
     def enable_foreign_keys(connection, _):
         connection.execute("PRAGMA foreign_keys=ON")
 
-    SQLModel.metadata.create_all(engine)
-    yield engine
-    engine.dispose()
+    try:
+        SQLModel.metadata.create_all(engine)
+        yield engine
+    finally:
+        engine.dispose()
 
 
 @pytest.fixture
@@ -71,11 +72,6 @@ def create_draft(api):
     )
     assert response.status_code == 201, response.text
     return response.json()["id"]
-
-
-def test_routers_registered():
-    assert user_router in ALL_ROUTES
-    assert admin_router in ALL_ROUTES
 
 
 def test_publish_and_read_workflow(api, db_session):

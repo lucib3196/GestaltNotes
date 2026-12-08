@@ -34,7 +34,7 @@ def fake_account_service():
 
 
 @fixture
-def account_service(db_session, request, fake_account_service):
+def account_service(db_session, request, fake_account_service, seed_roles):
     service_kind = getattr(request, "param", "real")
     if service_kind == "real":
         request.getfixturevalue("firebase_app_for_tests")
@@ -42,8 +42,8 @@ def account_service(db_session, request, fake_account_service):
     return fake_account_service
 
 
-@pytest_asyncio.fixture(autouse=True)
-async def seed_roles(_clean_db, db_session):
+@pytest_asyncio.fixture
+async def seed_roles(db_session):
     return await RoleDB(db_session).seed_roles()
 
 

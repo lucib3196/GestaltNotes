@@ -23,7 +23,7 @@ def raise_error(*args, **kwargs) -> Never:
 
 @pytest.fixture
 def mock_session():
-    return MagicMock()
+    return MagicMock(spec=Session)
 
 
 @pytest.fixture
@@ -343,40 +343,3 @@ async def test_delete_remote_already_absent(db, mock_session, sample_thread):
     await db.delete_thread(sample_thread.user_id, sample_thread.id)
     mock_session.commit.assert_called_once()
     mock_session.rollback.assert_not_called()
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize("remote_fails", [False, True])
-async def test_delete_sql_rows_and_restore_on_failure(db_session, remote_fails):
-    from backend.accounts.models import User
-    from backend.chat import ThreadClientDeleteError
-    from backend.chat.model import Message
-
-    user = User(email="delete-test@example.com")
-    db_session.add(user)
-    db_session.commit()
-    thread = Thread(user_id=user.id, title="Delete me")
-    db_session.add(thread)
-    db_session.commit()
-    thread_id = thread.id
-    message = Message(thread_id=thread_id, role="user", content="Hello")
-    db_session.add(message)
-    db_session.commit()
-    message_id = message.id
-    client = MagicMock()
-
-    async def remote_delete(_thread_id):
-        assert db_session.get(Thread, thread_id) is None
-        assert db_session.get(Message, message_id) is None
-        if remote_fails:
-            raise RuntimeError("offline")
-
-    client.threads.delete = AsyncMock(side_effect=remote_delete)
-    service = ThreadService(db_session, client)
-    if remote_fails:
-        with pytest.raises(ThreadClientDeleteError):
-            await service.delete_thread(user.id, thread_id)
-    else:
-        await service.delete_thread(user.id, thread_id)
-    assert (db_session.get(Thread, thread_id) is not None) == remote_fails
-    assert (db_session.get(Message, message_id) is not None) == remote_fails

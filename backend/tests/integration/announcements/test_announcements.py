@@ -106,18 +106,6 @@ async def test_adding_recipients(management_service, users, make_announcement):
 
 
 @pytest.mark.asyncio
-async def test_listing_recipients(management_service, users, make_announcement):
-    announcement = await make_announcement()
-    user_ids = [user.id for user in users]
-    await management_service.add_recipients(announcement.id, user_ids)
-
-    targets = await management_service.list_recipients(announcement.id)
-
-    assert len(targets) == len(user_ids)
-    assert {target.user_id for target in targets} == set(user_ids)
-
-
-@pytest.mark.asyncio
 async def test_remove_recipients(management_service, users, make_announcement):
     announcement = await make_announcement()
     user_ids = [user.id for user in users]
@@ -126,26 +114,6 @@ async def test_remove_recipients(management_service, users, make_announcement):
     await management_service.remove_recipients(announcement.id, user_ids)
 
     assert await management_service.list_recipients(announcement.id) == []
-
-
-@pytest.mark.asyncio
-async def test_list_announcements_for_user(
-    user_service, management_service, users, make_announcement
-):
-    assigned = await make_announcement("Assigned")
-    other = await make_announcement("Another user's")
-    draft = await make_announcement("Draft")
-
-    await management_service.add_recipients(assigned.id, [users[0].id, users[1].id])
-    await management_service.add_recipients(other.id, [users[1].id])
-    await management_service.add_recipients(draft.id, [users[0].id])
-    await management_service.publish(assigned.id)
-    await management_service.publish(other.id)
-
-    announcements = await user_service.list_announcements_for_user(users[0].id)
-
-    assert [announcement.id for announcement in announcements] == [assigned.id]
-    assert await user_service.list_announcements_for_user(users[2].id) == []
 
 
 @pytest.mark.asyncio

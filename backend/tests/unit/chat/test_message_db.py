@@ -5,6 +5,7 @@ from uuid import uuid4
 
 import pytest
 from sqlalchemy.exc import SQLAlchemyError
+from sqlmodel import Session
 
 from backend.chat.model import Message
 from backend.data.message import MessageDB
@@ -16,7 +17,7 @@ def raise_error(*args, **kwargs) -> Never:
 
 @pytest.fixture
 def mock_session():
-    return MagicMock()
+    return MagicMock(spec=Session)
 
 
 @pytest.fixture

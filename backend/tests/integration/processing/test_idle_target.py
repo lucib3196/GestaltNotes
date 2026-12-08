@@ -10,7 +10,7 @@ from backend.processing.service.processing_service import (
     ACTIVE_STATUSES,
     TERMINAL_STATUSES,
 )
-from tests.unit.processing.fakes import ProcessingTestTarget
+from tests.integration.processing.fakes import ProcessingTestTarget
 
 
 def test_idle_target_holds_lock_and_prevents_processing_until_exit(

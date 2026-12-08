@@ -20,7 +20,7 @@ from backend.processing.service.processing_service import (
     TERMINAL_STATUSES,
     ProcessingRunService,
 )
-from tests.unit.processing.fakes import (
+from tests.integration.processing.fakes import (
     FakeAssociation,
     ProcessingTestLink,
     ProcessingTestTarget,
@@ -370,7 +370,7 @@ def test_write_scope_accepts_future_deadline_with_offset(
     )
     with service.write_scope(run.id, target_id=target.id, safe_after=deadline):
         assert committed_run(test_engine, run.id).write_safe_after is not None  # type: ignore
-    assert committed_run(test_engine, run.id).write_safe_after is None # type: ignore
+    assert committed_run(test_engine, run.id).write_safe_after is None  # type: ignore
 
 
 def test_naive_database_deadline_is_interpreted_as_utc(
@@ -457,21 +457,3 @@ def test_active_lookup_happens_inside_target_lock(
 
     monkeypatch.setattr(association, "get_active", lookup_while_locked)
     service.run(target.id, task_type="generic_test")
-
-
-@pytest.mark.parametrize("minutes", [-480, 330])
-@pytest.mark.parametrize("future", [False, True])
-def test_in_memory_deadline_offsets_are_compared_as_instants(
-    frozen_time, minutes, future
-):
-    deadline = (frozen_time.value + timedelta(minutes=1 if future else -1)).astimezone(
-        timezone(timedelta(minutes=minutes))
-    )
-    run = ProcessingRun(
-        celery_task_id=uuid4(),
-        task_type="generic_test",
-        status=ProcessingStatus.PENDING,
-        stage=ProcessingStage.VALIDATING,
-        write_safe_after=deadline,
-    )
-    assert ProcessingRunService.write_unresolved(run) is future

@@ -47,6 +47,8 @@ def test_engine(tmp_path):
     def enable_foreign_keys(connection, _record):
         connection.execute("PRAGMA foreign_keys=ON")
 
-    SQLModel.metadata.create_all(engine)
-    yield engine
-    engine.dispose()
+    try:
+        SQLModel.metadata.create_all(engine)
+        yield engine
+    finally:
+        engine.dispose()
