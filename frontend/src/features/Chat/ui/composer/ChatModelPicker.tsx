@@ -1,4 +1,4 @@
-import { chatModelOptions, ConfigSchema } from "../../../../stores/chat/config";
+import { chatModelOptions, ContextSchema } from "../../../../stores/chat/config";
 import { useChatStore } from "../../instance";
 import { useFetchCourseVectorstore } from "../../hooks/useFetchCourseVectorstores";
 import { useEffect } from "react";
@@ -14,7 +14,7 @@ export function ChatModelPicker({ disabled = false }: { disabled?: boolean }) {
       value={model}
       disabled={disabled}
       onChange={(event) => {
-        const result = ConfigSchema.shape.model.safeParse(event.target.value);
+        const result = ContextSchema.shape.model.safeParse(event.target.value);
         if (result.success) setModel(result.data);
       }}
       className="h-8 min-w-0 max-w-32 rounded-md border border-border bg-surface px-2 text-xs text-text outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:cursor-not-allowed disabled:opacity-50 sm:h-10 sm:max-w-44 sm:text-sm"

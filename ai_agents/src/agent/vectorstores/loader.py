@@ -11,7 +11,7 @@ load_dotenv()
 settings = get_settings()
 
 
-def build_course_vectorstore(
+def build_vectorstore(
     *,
     collection_name: str,
     embedding_model: str,
@@ -26,3 +26,6 @@ def build_course_vectorstore(
         use_jsonb=True,
         create_extension=False,  # Provision pgvector through your migrations.
     )
+
+
+

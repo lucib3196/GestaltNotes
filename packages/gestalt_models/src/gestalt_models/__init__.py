@@ -1,8 +1,15 @@
-"""Shared Pydantic models for Gestalt learning content."""
+"""Shared models for agent configuration, structured output, and retrieval."""
 
-from .flashcards import Flashcard, FlashcardSet
-from .multiple_choice import MultipleChoiceQuestion, MultipleChoiceQuestionSet
-from .flow_diagram import DiagramNode, DiagramEdge, FlowDiagram
+from .agent_config import AgentConfiguration, VectorStoreConfig
+from .structured_output import (
+    DiagramEdge,
+    DiagramNode,
+    Flashcard,
+    FlashcardSet,
+    FlowDiagram,
+    MultipleChoiceQuestion,
+    MultipleChoiceQuestionSet,
+)
 
 __all__ = [
     "Flashcard",
@@ -12,6 +19,6 @@ __all__ = [
     "DiagramNode",
     "DiagramEdge",
     "FlowDiagram",
+    "AgentConfiguration",
+    "VectorStoreConfig",
 ]
-
-

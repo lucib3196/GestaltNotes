@@ -8,8 +8,8 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.tools import BaseTool
 from pydantic import BaseModel, Field
 
-from agent.middlewear.model_routing import ConfigSchema
-from agent.vectorstores.loader import build_course_vectorstore
+from agent.config.context import ContextSchema
+from agent.vectorstores.loader import build_vectorstore
 
 
 class ResourceArtifact(BaseModel):
@@ -96,7 +96,7 @@ def _build_course_notes_tool(
         response_format="content_and_artifact",
     )
     def retrieve(
-        query: str, runtime: ToolRuntime[ConfigSchema]
+        query: str, runtime: ToolRuntime[ContextSchema]
     ) -> tuple[str, dict[str, Any] | None]:
         context = runtime.context
         if context is None or not context.course_collection_name:
@@ -117,7 +117,7 @@ def _build_course_notes_tool(
                     mode="json"
                 ),
             )
-        vector_store = build_course_vectorstore(
+        vector_store = build_vectorstore(
             collection_name=context.course_collection_name,
             embedding_model=context.embedding_model,
         )

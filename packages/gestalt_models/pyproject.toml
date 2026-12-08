@@ -8,6 +8,9 @@ authors = [
 ]
 requires-python = ">=3.11"
 dependencies = [
+    "langchain-astradb>=1.0.0",
+    "langchain-google-genai>=4.5.0",
+    "langchain-postgres>=0.0.19",
     "pydantic>=2.14.0",
 ]
 

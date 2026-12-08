@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Annotated, Literal
 
-from gestalt_models import MultipleChoiceQuestion, MultipleChoiceQuestionSet
+from gestalt_models.structured_output import MultipleChoiceQuestion, MultipleChoiceQuestionSet
 from langchain.tools import tool
 from pydantic import BaseModel, Field
 
