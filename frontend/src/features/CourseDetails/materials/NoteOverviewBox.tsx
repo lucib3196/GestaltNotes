@@ -11,9 +11,11 @@ import { useCourseDetailsStore } from "../state";
 export function NoteOverviewBox({
   note,
   onRefresh,
+  readOnly = false,
 }: {
   note: CourseNoteOverview;
   onRefresh: RefreshNote;
+  readOnly?: boolean;
 }) {
   const processing = useNoteProcessing(note, onRefresh);
   const checkedIds = useCourseDetailsStore((s) => s.checkedNoteIds);
@@ -26,13 +28,13 @@ export function NoteOverviewBox({
   return (
     <CourseNoteCard selected={selected === note.id}>
       <div className="flex items-center gap-3">
-        <input
+        {!readOnly && <input
           type="checkbox"
           aria-label={`Select ${note.title}`}
           checked={checked}
           onChange={() => toggle(note.id)}
           className="h-4 w-4 shrink-0 cursor-pointer accent-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
-        />
+        />}
         <button
           type="button"
           onClick={() => selectNote(note.id)}

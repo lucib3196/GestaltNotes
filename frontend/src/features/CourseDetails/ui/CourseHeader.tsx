@@ -10,8 +10,13 @@ const fieldClass =
 const buttonClass =
   "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-60";
 
-export default function CourseHeader() {
+export default function CourseHeader({
+  readOnly = false,
+}: {
+  readOnly?: boolean;
+}) {
   const course = useCourseDetailsStore((state) => state.selectedCourse);
+  console.log("Selected", course)
   const setSelectedCourse = useCourseDetailsStore(
     (state) => state.setSelectedCourse,
   );
@@ -150,14 +155,16 @@ export default function CourseHeader() {
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={handleEdit}
-              className={`${buttonClass} shrink-0 self-start text-accent hover:bg-accent/10`}
-            >
-              <MdOutlineEdit aria-hidden="true" className="text-lg" />
-              Edit course
-            </button>
+            {!readOnly && (
+              <button
+                type="button"
+                onClick={handleEdit}
+                className={`${buttonClass} shrink-0 self-start text-accent hover:bg-accent/10`}
+              >
+                <MdOutlineEdit aria-hidden="true" className="text-lg" />
+                Edit course
+              </button>
+            )}
           </div>
 
           <div className="mt-6 max-w-3xl">

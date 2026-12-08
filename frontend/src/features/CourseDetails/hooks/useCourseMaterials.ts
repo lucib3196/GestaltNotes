@@ -4,8 +4,7 @@ import { useFetchCourseNotesOverview } from "../../../hooks/courses/useFetchCour
 import { CoursesAPI, type CourseNoteOverview } from "../../../services/courses";
 import { useCourseDetailsStore } from "../state/useCourseDetailsStore";
 
-export function useCourseMaterials() {
-  const courseId = useCourseDetailsStore((state) => state.selectedCourseId);
+export function useCourseMaterials(courseId: string) {
   const { user } = useAuth();
   const { notes, setNotes, loading, error, refetch } =
     useFetchCourseNotesOverview(courseId);

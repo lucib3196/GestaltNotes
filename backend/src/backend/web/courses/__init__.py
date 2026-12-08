@@ -1,3 +1,4 @@
+from .chat_context import router as chat_context_router
 from .courses import router as course_router
 from .enrollments import router as enrollment_router
 from .note_blocks import router as note_blocks_router
@@ -8,4 +9,5 @@ course_routes = [
     notes_router,
     note_blocks_router,
     enrollment_router,
+    chat_context_router,
 ]
