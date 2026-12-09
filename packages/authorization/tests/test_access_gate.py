@@ -8,7 +8,6 @@ from pydantic import BaseModel
 from authorization import (
     AccessDecision,
     AccessDeniedError,
-    Actor,
     OwnershipAccessGate,
     RoleAccessDeniedError,
 )
@@ -34,7 +33,7 @@ class ResourceGate(OwnershipAccessGate[Role, Resource, User]):
 
     def check_ownership(self, actor: User, resource: Resource) -> AccessDecision:
         return AccessDecision(access=actor.id == resource.owner_id)
-    
+
     def get_roles(self, actor: User) -> Iterable[Role]:
         return actor.roles
 
