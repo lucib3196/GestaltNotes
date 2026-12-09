@@ -13,7 +13,7 @@ from backend.chat.model import (
     VectorStoreConfig,
     VectorstoreConfigBase,
 )
-from backend.chat.repo.prompt_repo import PromptRepo
+from backend.agents.repo.prompt_repo import PromptRepo
 from backend.chat.service.vectorstore_service import VectorStoreService
 from typing import Generic
 from langchain_core.vectorstores import VectorStore

@@ -10,7 +10,7 @@ from sqlmodel import Session, col, select
 from backend.accounts.models import User, UserRole
 from backend.chat.exceptions import PromptNotFoundError, PromptServiceError
 from backend.chat.model import Prompt, PromptBase, PromptSummary, PromptUpdate
-from backend.chat.repo.prompt_repo import PromptRepo
+from backend.agents.repo.prompt_repo import PromptRepo
 from backend.core.logger import logger
 from backend.core.pagination import PaginationOptions
 
