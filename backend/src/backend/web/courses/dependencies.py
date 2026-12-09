@@ -2,12 +2,18 @@ from collections.abc import Callable
 from typing import Annotated
 from uuid import UUID
 
+from backend.courses.service.course_note_processing_service import (
+    CourseNoteProcessingService,
+)
 from fastapi import Depends, HTTPException
 from langchain_core.vectorstores import VectorStore
 from starlette import status
 
 from backend.core.exceptions import InvalidConfigError, MissingConfigError
+from backend.courses.authorization.gates import CourseEnrollmentGate
 from backend.courses.exceptions import CourseServiceException
+from backend.courses.management.course_management import CourseManagementService
+from backend.courses.management.enrollment_management import EnrollmentManagement
 from backend.courses.models import (
     Course,
     CourseEnrollment,
@@ -18,16 +24,12 @@ from backend.courses.models import (
 )
 from backend.courses.repo.course_notes_repo import CourseNoteRepository
 from backend.courses.repo.course_repo import CourseRepo
+from backend.courses.repo.enrollment_repo import EnrollmentRepo
 from backend.courses.repo.note_blocks_repo import NoteBlockRepo
-from backend.courses.management.course_management import CourseManagementService
-from backend.courses.service.course_note_processing_service import (
-    CourseNoteProcessingService,
-)
 from backend.courses.service.course_note_service import CourseNoteService
 from backend.courses.service.document_builder import NoteBlockDocumentBuilder
-from backend.courses.service.enrolled_course_read import EnrolledCourseReadService
-from backend.courses.management.enrollment_management import EnrollmentManagement
 from backend.courses.service.note_block_service import NoteBlockService
+from backend.courses.students.student_course_service import StudentCourseService
 from backend.courses.vector_store.course_vector_store_service import (
     CourseVectorStoreService,
 )
@@ -102,13 +104,17 @@ def get_course_access(session: SessionDep) -> CourseManagementService:
 CourseAccessDep = Annotated[CourseManagementService, Depends(get_course_access)]
 
 
-def get_enrolled_course_read_service(session: SessionDep) -> EnrolledCourseReadService:
-    """Build course reads for actively enrolled users."""
-    return EnrolledCourseReadService(session)
+def get_student_course_service(session: SessionDep) -> StudentCourseService:
+    return StudentCourseService(
+        course_repo=CourseRepo(session),
+        gate=CourseEnrollmentGate(
+            enrollment_repo=EnrollmentRepo(session),
+        ),
+    )
 
 
-EnrolledCourseReadServiceDep = Annotated[
-    EnrolledCourseReadService, Depends(get_enrolled_course_read_service)
+StudentCourseServiceDep = Annotated[
+    StudentCourseService, Depends(get_student_course_service)
 ]
 
 

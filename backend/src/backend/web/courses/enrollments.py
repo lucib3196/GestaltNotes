@@ -7,16 +7,16 @@ from starlette import status
 from backend.accounts.exceptions import UserNotFoundError
 from backend.accounts.models import User
 from backend.courses.exceptions import CourseServiceException
+from backend.courses.management.enrollment_management import EnrollmentSummary
 from backend.courses.models import (
     Course,
     CourseEnrollment,
     CourseRead,
 )
-from backend.courses.management.enrollment_management import EnrollmentSummary
 from backend.web.accounts.dependencies import EducatorDep, StudentDep
 from backend.web.courses.dependencies import (
-    EnrolledCourseReadServiceDep,
     EnrollmentManagementDep,
+    StudentCourseServiceDep,
 )
 from backend.web.courses.http import course_http_exception
 
@@ -72,7 +72,7 @@ async def list_students(
 
 @router.get("/student/enrollments", response_model=list[CourseRead])
 async def list_student_courses(
-    service: EnrolledCourseReadServiceDep,
+    service: StudentCourseServiceDep,
     student: StudentDep,
 ) -> Sequence[Course]:
     """List courses in which the current student is actively enrolled."""

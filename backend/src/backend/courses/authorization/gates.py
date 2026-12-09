@@ -1,9 +1,10 @@
 from collections.abc import Iterable
 
-from authorization import AccessDecision, OwnershipGate, RoleGate
+from authorization import AccessDecision, AccessDeniedError, OwnershipGate, RoleGate
 
 from backend.accounts.models import User, UserRole
 from backend.courses.models import Course
+from backend.courses.repo.enrollment_repo import EnrollmentRepo
 
 
 class EducatorGate(RoleGate[User, UserRole]):
@@ -45,3 +46,18 @@ class EducatorCourseOwnerGate:
     def require_access(self, actor: User, course: Course) -> AccessDecision:
         self._educator.require_educator(actor)
         return self._ownership.require_owner(actor, course)
+
+
+class CourseEnrollmentGate:
+    """Require active enrollment in the requested course."""
+
+    def __init__(self, enrollment_repo: EnrollmentRepo) -> None:
+        self._enrollments = enrollment_repo
+
+    async def require_access(self, student: User, course: Course) -> None:
+        enrollment = await self._enrollments.get(
+            student_id=student.id,
+            course_id=course.id,
+        )
+        if enrollment is None or not enrollment.active:
+            raise AccessDeniedError("Active course enrollment required")

@@ -2,20 +2,21 @@ from collections.abc import Sequence
 from uuid import UUID
 
 from authorization import AccessDeniedError
+from fastapi import APIRouter, HTTPException
+from starlette import status
+
 from backend.courses.exceptions import CourseServiceException
 from backend.courses.models import Course, CourseRead
 from backend.web.accounts.dependencies import StudentDep
-from backend.web.courses.dependencies import EnrolledCourseReadServiceDep
+from backend.web.courses.dependencies import StudentCourseServiceDep
 from backend.web.courses.http import course_http_exception
-from fastapi import APIRouter, HTTPException
-from starlette import status
 
 router = APIRouter(prefix="/student/courses", tags=["student courses"])
 
 
 @router.get("", response_model=list[CourseRead])
 async def list_enrolled_courses(
-    student: StudentDep, service: EnrolledCourseReadServiceDep
+    student: StudentDep, service: StudentCourseServiceDep
 ) -> Sequence[Course]:
     """Return courses in which the current student is actively enrolled."""
     return await service.list_enrolled_courses(student)
@@ -23,7 +24,7 @@ async def list_enrolled_courses(
 
 @router.get("/{course_id}", response_model=CourseRead)
 async def get_enrolled_course(
-    course_id: UUID, student: StudentDep, service: EnrolledCourseReadServiceDep
+    course_id: UUID, student: StudentDep, service: StudentCourseServiceDep
 ) -> Course:
     """Return an actively enrolled student's course."""
     try:
