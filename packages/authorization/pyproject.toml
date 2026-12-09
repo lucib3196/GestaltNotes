@@ -22,3 +22,28 @@ dev = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+
+[tool.ruff.lint]
+select = [
+    "E",     # pycodestyle errors
+    "F",     # undefined names and unused imports
+    "I",     # import sorting
+    "UP",    # Python modernization
+    "B",     # common bugs
+    "SIM",   # simplification
+    "C4",    # comprehensions
+    "TID",   # import conventions
+    "RUF",   # Ruff-specific checks
+    "ASYNC", # async issues
+    "ANN",   # type annotations
+    "RET",   # return statements
+    "ARG",   # unused arguments
+    "PTH",   # pathlib conventions
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["ANN", "ARG"]
