@@ -1,6 +1,6 @@
 [project]
 name = "authorization"
-version = "0.2.2"
+version = "0.3.0"
 description = "Reusable access and ownership policies."
 readme = "README.md"
 authors = [
