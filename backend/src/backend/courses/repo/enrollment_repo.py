@@ -1,12 +1,11 @@
-import backend.accounts.models
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlmodel import Session, select, col
+from sqlmodel import Session, col, select
 
+from backend.accounts.models import User
 from backend.courses.exceptions import CourseEnrollmentNotFoundError
 from backend.courses.models import CourseEnrollment, CourseEnrollmentUpdate
-from backend.accounts.models import User
 
 
 class EnrollmentRepo:

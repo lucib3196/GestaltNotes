@@ -5,8 +5,8 @@ import pytest
 from gestalt_models.agent_config.vectorstores import PostgresConfig
 
 from backend.chat.model import VectorstoreConfigBase, VectorStoreStatus
-from backend.chat.service.vectorstore_service import VectorStoreService
 from backend.chat.service import vectorstore_service
+from backend.chat.service.vectorstore_service import VectorStoreService
 
 
 @pytest.mark.parametrize(

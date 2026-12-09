@@ -1,16 +1,9 @@
 from datetime import UTC, datetime
-from uuid import UUID, uuid4
-
-from pydantic import field_validator
-from sqlalchemy import Column, Text
-from sqlmodel import Field, SQLModel
-from pydantic import BaseModel
-from datetime import UTC, datetime
 from enum import StrEnum
 from uuid import UUID, uuid4
 
 from gestalt_models.agent_config.embeddings import GeminiEmbeddingModel
-from pydantic import field_validator
+from pydantic import BaseModel, field_validator
 from sqlalchemy import Column, Text
 from sqlalchemy import Enum as SAEnum
 from sqlmodel import Field, SQLModel
@@ -92,6 +85,7 @@ class PromptUpdate(BaseModel):
 
         return value
 
+
 class VectorStoreStatus(StrEnum):
     PENDING = "pending"
     READY = "ready"
@@ -141,6 +135,7 @@ class VectorStoreConfig(VectorstoreConfigBase, table=True):
             nullable=False,
         ),
     )
+
 
 class AgentConfiguration(SQLModel, table=True):
     __tablename__ = "agent_configuration"  # type: ignore

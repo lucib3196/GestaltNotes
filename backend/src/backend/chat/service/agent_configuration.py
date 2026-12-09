@@ -1,22 +1,21 @@
+from abc import ABC, abstractmethod
+from typing import Protocol, TypeVar
 from uuid import UUID
-from typing import Protocol
-from uuid import UUID
+
 from gestalt_models.agent_config.agent_configuration import (
     AgentConfiguration as AgentConfigurationPayload,
 )
-from typing import Generic, Protocol, TypeVar
+from langchain_core.vectorstores import VectorStore
 from sqlmodel import Session
-from abc import ABC, abstractmethod
+
+from backend.agents.repo.prompt_repo import PromptRepo
 from backend.chat.model import (
     AgentConfiguration,
     Prompt,
     VectorStoreConfig,
     VectorstoreConfigBase,
 )
-from backend.agents.repo.prompt_repo import PromptRepo
 from backend.chat.service.vectorstore_service import VectorStoreService
-from typing import Generic
-from langchain_core.vectorstores import VectorStore
 
 
 class AgentConfigurationService:
@@ -67,7 +66,9 @@ class AgentConfigurationService:
 
     # TODO add proper try and except for the following methods
 
-    async def create_vectorstore(self, config_id: UUID, vs_data: VectorstoreConfigBase):
+    async def create_vectorstore(
+        self, config_id: UUID, vs_data: VectorstoreConfigBase
+    ) -> None:
         config = await self._require_config(config_id)
         if config.vectorstore_config_id is not None:
             raise ValueError(
@@ -112,7 +113,7 @@ class AgentConfigurationOwner(Protocol):
 ActorT = TypeVar("ActorT", bound=AgentConfigurationOwner)
 
 
-class AgentConfigurationCoordinator(ABC, Generic[ActorT]):
+class AgentConfigurationCoordinator[ActorT: AgentConfigurationOwner](ABC):
     def __init__(self, session: Session) -> None:
         self._configurations = AgentConfigurationService(session)
 
@@ -142,8 +143,7 @@ class AgentConfigurationCoordinator(ABC, Generic[ActorT]):
         config_id = owner.agent_configuration_id
         if config_id is None:
             raise ValueError("This record does not contain an agent configuration")
-        config = await self._configurations._require_config(config_id)
-        return config
+        return await self._configurations._require_config(config_id)
 
     async def resolve_for_run(self, owner: ActorT) -> AgentConfigurationPayload:
         """Resolve the owner's attached configuration into the agent payload."""

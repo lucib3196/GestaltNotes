@@ -1,11 +1,9 @@
-from datetime import UTC, datetime
+from datetime import datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
-from gestalt_models.agent_config.embeddings import GeminiEmbeddingModel
-from pydantic import field_validator
-from sqlalchemy import Column, ForeignKey, Text
+from sqlalchemy import Column, ForeignKey
 from sqlalchemy import Enum as SAEnum
 from sqlmodel import Field, Relationship, SQLModel
 

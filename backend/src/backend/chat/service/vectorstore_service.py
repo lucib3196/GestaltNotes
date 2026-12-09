@@ -1,5 +1,6 @@
 import re
 import unicodedata
+from typing import Any
 from uuid import UUID
 
 from gestalt_models.agent_config.embeddings import (
@@ -24,7 +25,6 @@ from backend.chat.model import (
 )
 from backend.core import get_settings
 from backend.core.exceptions import MissingConfigError
-from typing import Dict, Any
 
 
 class VectorStoreRepo(Repository[VectorStoreConfig, VectorStoreConfigUpdate]):
@@ -69,10 +69,9 @@ class VectorStoreService:
             raise LookupError(f"Vector-store configuration {config_id} not found")
         return record
 
-    async def delete(self, config_id: UUID) -> Dict[str, Any]:
-        vs_config = self.get(config_id)
-        vs = await self.build_client(config_id)
-   
+    async def delete(self, config_id: UUID) -> dict[str, Any]:
+        self.get(config_id)
+        await self.build_client(config_id)
 
     async def resolve_provider_config(
         self, config_id: UUID, *, async_mode: bool = True

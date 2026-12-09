@@ -1,5 +1,3 @@
-import re
-import unicodedata
 from urllib.parse import urlparse
 from uuid import UUID
 
@@ -11,6 +9,8 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
 from sqlmodel import Session
 
+from backend.chat.service.agent_configuration import AgentConfigurationCoordinator
+from backend.chat.service.vectorstore_service import VectorStoreService
 from backend.core import get_settings
 from backend.core.exceptions import InvalidConfigError, MissingConfigError
 from backend.courses.exceptions import CourseNotFoundError
@@ -20,8 +20,6 @@ from backend.courses.models import (
     VectorstoreProvider,
     VectorStoreStatus,
 )
-from backend.chat.service.vectorstore_service import VectorStoreService
-from backend.chat.service.agent_configuration import AgentConfigurationCoordinator
 
 
 class CourseVectorStoreTemp:
@@ -30,7 +28,7 @@ class CourseVectorStoreTemp:
         session: Session,
         coordinator: AgentConfigurationCoordinator,
         stores: VectorStoreService,
-    ):
+    ) -> None:
         self._session = session
         self._coordinator = coordinator
         self._store = stores

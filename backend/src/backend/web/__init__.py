@@ -9,20 +9,20 @@ from .processing import processing_routes
 from .storage.files import router as files_router
 from .chat.prompts import router as prompt_router
 
-    return [
-        announcements_router,
-        announcement_admin_router,
-        files_router,
-        *course_routes,
-        thread_router,
-        health_router,
-        mcq_router,
-        *account_routes,
-        processing_router,
-        prompt_router,
-        feedback_router,
-        feedback_admin_router,
-    ]
+ALL_ROUTES = [
+    announcements_router,
+    announcement_admin_router,
+    files_router,
+    *course_routes,
+    thread_router,
+    health_router,
+    mcq_router,
+    *account_routes,
+    processing_router,
+    prompt_router,
+    feedback_router,
+    feedback_admin_router,
+]
 
 
 def __getattr__(name: str) -> list[APIRouter]:

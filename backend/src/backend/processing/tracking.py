@@ -8,7 +8,6 @@ from celery.exceptions import Ignore, Reject, Retry
 from backend.core.logger import logger
 from backend.database.config import open_session
 
-
 from .models import (
     LectureProcessingRun,
     ProcessingStage,

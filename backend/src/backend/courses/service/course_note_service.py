@@ -14,6 +14,7 @@ from backend.courses.exceptions import (
     CourseNoteAssociationError,
     CourseNoteDeletionError,
 )
+from backend.courses.management.course_management import CourseManagementService
 from backend.courses.models import (
     Course,
     CourseContentType,
@@ -22,9 +23,7 @@ from backend.courses.models import (
     CourseNoteUpdate,
 )
 from backend.courses.repo.course_notes_repo import CourseNoteRepository
-from backend.courses.management.course_management import CourseManagementService
 from backend.courses.service.note_block_service import NoteBlockService
-
 from backend.storage import FileService
 from backend.storage.models import File
 from backend.storage.utils import normalize_storage_key

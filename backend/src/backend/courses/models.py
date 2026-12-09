@@ -93,7 +93,7 @@ class Course(CourseBase, table=True):
     )
 
     # Agent Configuration
-    ## Currently a course can only have one configuration present 
+    ## Currently a course can only have one configuration present
     agent_configuration_id: UUID | None = Field(
         default=None,
         foreign_key="agent_configuration.id",
@@ -446,7 +446,6 @@ class CourseVectorStore(CourseVectorStoreBase, table=True):
             nullable=False,
         ),
     )
-    
 
     course: "Course" = Relationship(back_populates="vectorstore")
 
