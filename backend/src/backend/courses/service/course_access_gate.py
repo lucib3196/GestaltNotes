@@ -1,6 +1,6 @@
 from collections.abc import Iterable
 
-from authorization import AccessGate, OwnershipAccessGate
+from authorization import AccessGate
 from authorization.service import AccessDecision
 from sqlmodel import Session, col, select
 
@@ -33,19 +33,3 @@ class CourseAccessGate(AccessGate[UserRole, Course, User]):
         return [role.name for role in actor.roles]
 
 
-class CourseOwnershipAccessGate(OwnershipAccessGate[UserRole, Course, User]):
-    """Allow course access for its owner."""
-
-    def check_ownership(self, actor: User, resource: Course) -> AccessDecision:
-        """Check whether the actor owns the supplied course."""
-        if resource.owner_id != actor.id:
-            return AccessDecision(access=False, message="Course ownership required")
-        return AccessDecision(access=True, message="Course ownership confirmed")
-
-    def check_access(self, actor: User, resource: Course) -> AccessDecision:
-        """Require ownership for access through this gate."""
-        return self.check_ownership(actor, resource)
-
-    def get_roles(self, actor: User) -> Iterable[UserRole]:
-        """Extract role values from the user's role records."""
-        return [role.name for role in actor.roles]

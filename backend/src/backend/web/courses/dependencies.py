@@ -19,7 +19,7 @@ from backend.courses.models import (
 from backend.courses.repo.course_notes_repo import CourseNoteRepository
 from backend.courses.repo.course_repo import CourseRepo
 from backend.courses.repo.note_blocks_repo import NoteBlockRepo
-from backend.courses.service.course_management import CourseManagementService
+from backend.courses.management.course_management import CourseManagementService
 from backend.courses.service.course_note_processing_service import (
     CourseNoteProcessingService,
 )

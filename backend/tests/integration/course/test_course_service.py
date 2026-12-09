@@ -7,7 +7,7 @@ from backend.courses.exceptions import (
     CoursePermissionError,
 )
 from backend.courses.models import CourseCreate, CourseUpdate
-from backend.courses.service.course_management import CourseManagementService
+from backend.courses.management.course_management import CourseManagementService
 
 
 @pytest.mark.asyncio

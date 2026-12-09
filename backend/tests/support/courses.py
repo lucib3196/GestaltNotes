@@ -7,28 +7,8 @@ from backend.courses.models import (
     Course,
     CourseCreate,
 )
-from backend.courses.service.course_management import CourseManagementService
+from backend.courses.management.course_management import CourseManagementService
 from backend.courses.service.enrollment_management import EnrollmentManagement
-
-# @fixture
-# def course_note_service(db_session: Session, storage):
-#     return CourseNoteService(
-#         db_session,
-#         notes=CourseNoteRepository(db_session),
-#         blocks=NoteBlockService,
-#         access=CourseManagementService(CourseRepo(db_session)),
-#         files=FileService(storage, db_session),
-#     )
-
-
-@fixture
-def course_service(
-    db_session,
-) -> CourseManagementService:
-    return CourseManagementService(
-        db_session,
-    )
-
 
 @fixture
 def enrollment_service(db_session):
