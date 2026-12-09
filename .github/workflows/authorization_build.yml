@@ -2,13 +2,13 @@ name: Authorization CI
 
 on:
   push:
-    branches: ["main", "dev"]
+    branches: ["main", "dev","rework/note-processing-system"]
     paths:
       - "packages/authorization/**"
       - ".github/workflows/authorization_build.yml"
       - ".github/actions/setup-python-project/**"
   pull_request:
-    branches: ["main", "dev"]
+    branches: ["main", "dev","rework/note-processing-system"]
     paths:
       - "packages/authorization/**"
       - ".github/workflows/authorization_build.yml"
