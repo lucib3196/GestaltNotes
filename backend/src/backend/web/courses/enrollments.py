@@ -12,7 +12,7 @@ from backend.courses.models import (
     CourseEnrollment,
     CourseRead,
 )
-from backend.courses.service.enrollment_management import EnrollmentSummary
+from backend.courses.management.enrollment_management import EnrollmentSummary
 from backend.web.accounts.dependencies import EducatorDep, StudentDep
 from backend.web.courses.dependencies import (
     EnrolledCourseReadServiceDep,

@@ -26,7 +26,7 @@ from backend.courses.service.course_note_processing_service import (
 from backend.courses.service.course_note_service import CourseNoteService
 from backend.courses.service.document_builder import NoteBlockDocumentBuilder
 from backend.courses.service.enrolled_course_read import EnrolledCourseReadService
-from backend.courses.service.enrollment_management import EnrollmentManagement
+from backend.courses.management.enrollment_management import EnrollmentManagement
 from backend.courses.service.note_block_service import NoteBlockService
 from backend.courses.vector_store.course_vector_store_service import (
     CourseVectorStoreService,
