@@ -9,8 +9,6 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
 from sqlmodel import Session
 
-from backend.agents.service.vectorstore_service import VectorStoreService
-from backend.chat.service.agent_configuration import AgentConfigurationCoordinator
 from backend.core import get_settings
 from backend.core.exceptions import InvalidConfigError, MissingConfigError
 from backend.courses.exceptions import CourseNotFoundError
@@ -20,18 +18,6 @@ from backend.courses.models import (
     VectorstoreProvider,
     VectorStoreStatus,
 )
-
-
-class CourseVectorStoreTemp:
-    def __init__(
-        self,
-        session: Session,
-        coordinator: AgentConfigurationCoordinator,
-        stores: VectorStoreService,
-    ) -> None:
-        self._session = session
-        self._coordinator = coordinator
-        self._store = stores
 
 
 class CourseVectorStoreService:

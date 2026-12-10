@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from uuid import UUID
 
 from sqlalchemy.exc import SQLAlchemyError
@@ -5,8 +6,8 @@ from sqlmodel import Session
 
 from backend.accounts.models import User
 from backend.agents.authorization.gates import PromptOwnershipGate
-from backend.agents.models import Prompt, PromptBase, PromptUpdate
-from backend.agents.repo.prompt_repo import PromptRepo
+from backend.agents.models import Prompt, PromptBase, PromptSummary, PromptUpdate
+from backend.agents.repo.prompt_repo import PromptListOptions, PromptRepo
 from backend.chat.exceptions import PromptNotFoundError, PromptServiceError
 from backend.core.logger import logger
 
@@ -48,6 +49,13 @@ class PromptService:
             raise PromptNotFoundError(f"Prompt {uid} does not exist")
         self._access.require_owner(user, prompt)
         return prompt
+
+    async def list_user_prompts_by_title(
+        self,
+        user: User,
+        options: PromptListOptions | None = None,
+    ) -> Sequence[PromptSummary]:
+        return await self._prompts.list_user_prompts_by_title(user, options)
 
     async def update_prompt(
         self, uid: UUID, update: PromptUpdate, user: User

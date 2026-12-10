@@ -1,4 +1,6 @@
-"""Created the vectorstore configuration + agent configuration models and updated relationships for the course
+"""Created vectorstore and agent configuration models.
+
+Updated relationships for the course.
 
 Revision ID: 4082772d27e7
 Revises: 2f6b758e6527
@@ -92,7 +94,9 @@ def upgrade() -> None:
         )
         batch_op.drop_column("prompt")
 
-    constraints = sa.inspect(op.get_bind()).get_unique_constraints("course_vector_store")
+    constraints = sa.inspect(op.get_bind()).get_unique_constraints(
+        "course_vector_store"
+    )
 
     with op.batch_alter_table("course_vector_store", schema=None) as batch_op:
         batch_op.alter_column(
