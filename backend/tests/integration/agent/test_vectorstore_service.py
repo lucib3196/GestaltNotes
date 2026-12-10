@@ -79,7 +79,7 @@ async def test_create_commits_configuration_for_owner(
     db_session.rollback()
 
     with Session(test_engine) as reader:
-        stored = await VectorStoreConfigRepo(reader).get(config_id)
+        stored = VectorStoreConfigRepo(reader).get(config_id)
 
         assert stored is not None
         assert stored.user_id == owner_id

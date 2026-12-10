@@ -24,7 +24,7 @@ class PromptRepo(Repository[Prompt, PromptUpdate]):
     def __init__(self, session: Session) -> None:
         super().__init__(session, Prompt)
 
-    async def list_by_owner(
+    def list_by_owner(
         self, owner_id: UUID, options: PromptListOptions | None = None
     ) -> Sequence[Prompt]:
         statement = (
@@ -34,7 +34,7 @@ class PromptRepo(Repository[Prompt, PromptUpdate]):
         )
         return self._session.exec(statement).all()
 
-    async def list_user_prompts_by_title(
+    def list_user_prompts_by_title(
         self, user: User, options: PromptListOptions | None = None
     ):
         stmt = select(

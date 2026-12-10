@@ -60,11 +60,11 @@ class CourseNoteService:
 
     async def list_notes(self, course_id: UUID) -> list[CourseNote]:
         """List a course's notes; callers must authorize access."""
-        return await self._notes.list_by_course(course_id)
+        return self._notes.list_by_course(course_id)
 
     async def download_note(self, note_id: UUID) -> tuple[File, bytes]:
         """Download a note's file and metadata; callers must authorize access."""
-        note = await self._notes.get_required(note_id)
+        note = self._notes.get_required(note_id)
         return await self._files.download_file(note.file_id)
 
     def to_note_read(self, note: CourseNote) -> CourseNoteRead:
@@ -102,7 +102,7 @@ class CourseNoteService:
                 content_type=upload.content_type,
             )
             staged = True
-            note = await self._notes.create(
+            note = self._notes.create(
                 self._create_note_record(
                     course,
                     file,
@@ -149,14 +149,14 @@ class CourseNoteService:
         user: User,
     ) -> CourseNote:
         """Authorize and commit note metadata changes; roll back on failure."""
-        note = await self._notes.get_required(note_id)
+        note = self._notes.get_required(note_id)
         await self._access.require_owner(note.course_id, user)
         if any(
             value is None for value in update.model_dump(exclude_unset=True).values()
         ):
             raise ValueError("Note title and resource type cannot be null")
         try:
-            note = await self._notes.update(note, update)
+            note = self._notes.update(note, update)
             self._session.commit()
             return note
         except Exception:
@@ -168,7 +168,7 @@ class CourseNoteService:
 
         Commit database deletion before removing the blob. Database rollback
         cannot restore vectors; blob failure cannot undo the committed deletion."""
-        note = await self._notes.get_required(note_id)
+        note = self._notes.get_required(note_id)
         await self._access.require_owner(note.course_id, user)
 
         stop_for_deletion(self._session, note_id)
@@ -178,7 +178,7 @@ class CourseNoteService:
                 file_id = note.file_id
                 # Hold the mutation lock through vector and row cleanup.
                 await self._blocks.delete_by_note_id(note_id, commit=False)
-                await self._notes.delete(note_id)
+                self._notes.delete(note_id)
                 file = await self._files.stage_delete_file(file_id)
                 storage_key = file.storage_key
                 self._session.commit()
@@ -206,7 +206,7 @@ class CourseNoteService:
 
         Does not upload a blob or perform an ownership check."""
         try:
-            note = await self._notes.create(
+            note = self._notes.create(
                 self._create_note_record(
                     course,
                     file,
@@ -225,7 +225,7 @@ class CourseNoteService:
 
         For trusted internal callers; does not explicitly clean vector documents."""
         try:
-            await self._notes.delete(note_id)
+            self._notes.delete(note_id)
             self._session.commit()
         except Exception:
             self._session.rollback()

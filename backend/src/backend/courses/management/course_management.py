@@ -37,7 +37,6 @@ class CourseManagementService:
         self._educator = educator_gate
         self._access = gate
 
-    
     async def create(self, data: CourseCreate, educator: User) -> Course:
         self._educator.require_educator(educator)
 
@@ -48,7 +47,7 @@ class CourseManagementService:
                 description=data.description,
                 owner_id=educator.id,
             )
-            await self._courses.create(course)
+            self._courses.create(course)
             self._session.commit()
             return course
         except SQLAlchemyError as exc:
@@ -64,13 +63,13 @@ class CourseManagementService:
         educator: User,
     ) -> Course:
         try:
-            course = await self._courses.get(course_id)
+            course = self._courses.get(course_id)
             if course is None:
                 raise CourseNotFoundError(str(course_id))
 
             self._access.require_access(educator, course)
 
-            course = await self._courses.update(course, update)
+            course = self._courses.update(course, update)
             self._session.commit()
             return course
         except SQLAlchemyError as exc:
@@ -81,14 +80,14 @@ class CourseManagementService:
 
     async def delete(self, course_id: UUID, educator: User) -> CourseDelete:
         try:
-            course = await self._courses.get(course_id)
+            course = self._courses.get(course_id)
             if course is None:
                 raise CourseNotFoundError(str(course_id))
 
             self._access.require_access(educator, course)
 
             # TODO: Clean up course notes, stored files, and vectors.
-            await self._courses.delete(course_id)
+            self._courses.delete(course_id)
             self._session.commit()
             return CourseDelete(
                 success=True,
@@ -111,12 +110,13 @@ class CourseManagementService:
             message = f"Failed to list owned courses: {exc}"
             logger.error(message)
             raise CourseRetrievalError(message) from exc
+
     async def require_owner(
         self,
         course_id: UUID,
         educator: User,
     ) -> Course:
-        course = await self._courses.get(course_id)
+        course = self._courses.get(course_id)
         if course is None:
             raise CourseNotFoundError(str(course_id))
 

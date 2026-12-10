@@ -14,16 +14,16 @@ class CourseRepo(Repository[Course, CourseUpdate]):
     def __init__(self, session: Session) -> None:
         super().__init__(session, Course)
 
-    async def update_by_id(self, record_id: UUID, update: CourseUpdate) -> Course:
-        course = await self.get(record_id)
+    def update_by_id(self, record_id: UUID, update: CourseUpdate) -> Course:
+        course = self.get(record_id)
         if course is None:
             raise CourseNotFoundError(str(record_id))
-        return await self.update(course, update)
+        return self.update(course, update)
 
-    async def list(self) -> Sequence[Course]:
+    def list(self) -> Sequence[Course]:
         return self._session.exec(select(Course)).all()
 
-    async def list_enrolled(self, student_id: UUID) -> Sequence[Course]:
+    def list_enrolled(self, student_id: UUID) -> Sequence[Course]:
         statement = (
             select(Course)
             .join(

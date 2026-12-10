@@ -55,7 +55,7 @@ class CourseEnrollmentGate:
         self._enrollments = enrollment_repo
 
     async def require_access(self, student: User, course: Course) -> None:
-        enrollment = await self._enrollments.get(
+        enrollment = self._enrollments.get(
             student_id=student.id,
             course_id=course.id,
         )

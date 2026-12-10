@@ -13,7 +13,7 @@ class VectorStoreConfigRepo(Repository[VectorStoreConfig, VectorStoreConfigUpdat
     def __init__(self, session: Session) -> None:
         super().__init__(session, VectorStoreConfig)
 
-    async def list_by_owner(self, owner_id: UUID) -> Sequence[VectorStoreConfig]:
+    def list_by_owner(self, owner_id: UUID) -> Sequence[VectorStoreConfig]:
         statement = (
             select(VectorStoreConfig)
             .where(col(VectorStoreConfig.user_id) == owner_id)

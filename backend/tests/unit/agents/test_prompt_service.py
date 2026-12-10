@@ -47,7 +47,7 @@ async def test_create_commits_prompt_with_authenticated_owner(
     db_session.rollback()
 
     with Session(test_engine) as reader:
-        stored = await PromptRepo(reader).get(prompt_id)
+        stored = PromptRepo(reader).get(prompt_id)
 
         assert stored is not None
         assert stored.title == prompt_data.title
@@ -112,7 +112,7 @@ async def test_update_commits_changes_and_preserves_ownership(
     db_session.rollback()
 
     with Session(test_engine) as reader:
-        stored = await PromptRepo(reader).get(prompt_id)
+        stored = PromptRepo(reader).get(prompt_id)
 
         assert stored is not None
         assert stored.title == expected_title
@@ -131,7 +131,7 @@ async def test_delete_commits_removal(
 
     assert deleted is True
     with Session(test_engine) as reader:
-        assert await PromptRepo(reader).get(prompt_id) is None
+        assert PromptRepo(reader).get(prompt_id) is None
 
 
 @pytest.mark.parametrize("operation", ["read", "update", "delete"])
@@ -164,7 +164,7 @@ async def test_non_owner_is_denied_and_prompt_remains_unchanged(
     db_session.rollback()
 
     with Session(test_engine) as reader:
-        stored = await PromptRepo(reader).get(prompt_id)
+        stored = PromptRepo(reader).get(prompt_id)
 
         assert stored is not None
         assert stored.title == prompt_data.title

@@ -24,7 +24,7 @@ class PromptService:
 
     async def create(self, data: PromptBase, user: User) -> Prompt:
         try:
-            prompt = await self._prompts.create(
+            prompt = self._prompts.create(
                 Prompt(
                     title=data.title,
                     content=data.content,
@@ -40,7 +40,7 @@ class PromptService:
 
     async def get_prompt_by_id(self, uid: UUID, user: User) -> Prompt:
         try:
-            prompt = await self._prompts.get(uid)
+            prompt = self._prompts.get(uid)
         except SQLAlchemyError as exc:
             self._session.rollback()
             logger.exception("Failed to retrieve prompt")
@@ -55,14 +55,14 @@ class PromptService:
         user: User,
         options: PromptListOptions | None = None,
     ) -> Sequence[PromptSummary]:
-        return await self._prompts.list_user_prompts_by_title(user, options)
+        return self._prompts.list_user_prompts_by_title(user, options)
 
     async def update_prompt(
         self, uid: UUID, update: PromptUpdate, user: User
     ) -> Prompt:
         prompt = await self.get_prompt_by_id(uid, user)
         try:
-            prompt = await self._prompts.update(record=prompt, update=update)
+            prompt = self._prompts.update(record=prompt, update=update)
             self._session.commit()
             return prompt
         except SQLAlchemyError as exc:
@@ -73,7 +73,7 @@ class PromptService:
     async def delete_prompt(self, uid: UUID, user: User) -> bool:
         prompt = await self.get_prompt_by_id(uid, user)
         try:
-            await self._prompts.delete(prompt.id)
+            self._prompts.delete(prompt.id)
             self._session.commit()
             return True
         except SQLAlchemyError as exc:

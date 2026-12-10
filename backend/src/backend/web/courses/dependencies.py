@@ -224,9 +224,7 @@ async def get_readable_course_note(
     session: SessionDep,
 ) -> CourseNote:
     """Resolve the note within a course the caller is allowed to read."""
-    note = await CourseNoteRepository(session).get_by_course_and_note(
-        course.id, note_id
-    )
+    note = CourseNoteRepository(session).get_by_course_and_note(course.id, note_id)
     if note is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Course note not found"
@@ -263,9 +261,7 @@ async def get_owned_course_note(
     session: SessionDep,
 ) -> CourseNote:
     """Resolve a note within a course owned by the educator."""
-    note = await CourseNoteRepository(session).get_by_course_and_note(
-        course.id, note_id
-    )
+    note = CourseNoteRepository(session).get_by_course_and_note(course.id, note_id)
     if note is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Course note not found"
@@ -295,7 +291,7 @@ async def get_readable_note_block(
     block_id: UUID, course: ReadableCourseDep, blocks: ReadableNoteBlockRepoDep
 ) -> NoteBlock:
     """Resolve a block within a readable course without accessing embeddings."""
-    block = await blocks.get(block_id)
+    block = blocks.get(block_id)
     if (
         block is None
         or block.course_note is None
@@ -312,7 +308,7 @@ async def get_owned_note_block(
     block_id: UUID, course: OwnedCourseDep, session: SessionDep
 ) -> NoteBlock:
     """Scope mutations to an owned course and reject active note processing."""
-    block = await NoteBlockRepo(session).get(block_id)
+    block = NoteBlockRepo(session).get(block_id)
     if (
         block is None
         or block.course_note is None

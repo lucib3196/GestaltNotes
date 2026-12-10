@@ -83,7 +83,7 @@ class NoteBlockService:
 
             saved = []
             for block in validated:
-                saved.append(await self._blocks.create(block))
+                saved.append(self._blocks.create(block))
 
             self._session.commit()
         except SQLAlchemyError as exc:
@@ -101,7 +101,7 @@ class NoteBlockService:
     async def get(self, block_id: UUID) -> NoteBlock:
         """Return a block by ID, raising NoteBlockNotFoundError if absent."""
         try:
-            block = await self._blocks.get(block_id)
+            block = self._blocks.get(block_id)
         except SQLAlchemyError as exc:
             logger.exception("Note block retrieval failed: block_id=%s", block_id)
             raise NoteBlockRetrievalError(
@@ -146,7 +146,7 @@ class NoteBlockService:
             block.revision += 1
             block.updated_at = datetime.now(UTC).replace(tzinfo=None)
 
-            saved = await self._blocks.update(block, validated_update)
+            saved = self._blocks.update(block, validated_update)
             self._session.commit()
         except SQLAlchemyError as exc:
             self._session.rollback()
@@ -183,7 +183,7 @@ class NoteBlockService:
         """
         try:
             await self._get_indexer().delete([block_id])
-            await self._blocks.delete(block_id)
+            self._blocks.delete(block_id)
             self._session.commit()
         except SQLAlchemyError as exc:
             self._session.rollback()
@@ -212,12 +212,12 @@ class NoteBlockService:
         Cleanup failures propagate; database rollback cannot restore vectors.
         """
         try:
-            blocks = await self._blocks.list_by_note(note_id)
+            blocks = self._blocks.list_by_note(note_id)
             if not blocks:
                 return
             await self._get_indexer().delete([block.id for block in blocks])
             for block in blocks:
-                await self._blocks.delete(block.id)
+                self._blocks.delete(block.id)
             if commit:
                 self._session.commit()
         except Exception:

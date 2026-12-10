@@ -122,14 +122,10 @@ async def test_combined_filters_apply_before_pagination(db_session, make_user):
         created_before=datetime(2026, 12, 2, tzinfo=UTC),
     )
     repository = FeedbackRepository(db_session)
-    first = await repository.list_feedback(
-        filters, PaginationOptions(offset=0, limit=20)
-    )
-    second = await repository.list_feedback(
-        filters, PaginationOptions(offset=20, limit=20)
-    )
+    first = repository.list_feedback(filters, PaginationOptions(offset=0, limit=20))
+    second = repository.list_feedback(filters, PaginationOptions(offset=20, limit=20))
     assert len(first) == 20
     assert len(second) == 3
     assert not {item.id for item in first} & {item.id for item in second}
     filters.addressed = True
-    assert await repository.list_feedback(filters, PaginationOptions()) == []
+    assert repository.list_feedback(filters, PaginationOptions()) == []

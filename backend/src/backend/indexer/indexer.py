@@ -49,7 +49,7 @@ class IndexingService[ModelT: SQLModel, UpdateT: BaseModel]:
         Does not modify the source database record.
         """
         try:
-            block = await self._repo.get(resource_id)
+            block = self._repo.get(resource_id)
             if block is None:
                 raise ValueError(f"Resource '{resource_id}' not found")
 

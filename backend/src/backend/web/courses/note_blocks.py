@@ -53,7 +53,7 @@ async def list_note_blocks(
 ) -> list[NoteBlock]:
     """Read blocks with database filters; no vector-store configuration is needed."""
     return list(
-        await blocks.list_by_course(
+        blocks.list_by_course(
             course_id,
             course_note_id=course_note_id,
             source_file_id=source_file_id,

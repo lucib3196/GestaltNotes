@@ -18,9 +18,9 @@ class CourseNoteRepository(Repository[CourseNote, CourseNoteUpdate]):
     def __init__(self, session: Session) -> None:
         super().__init__(session, CourseNote)
 
-    async def create(self, record: CourseNote) -> CourseNote:
+    def create(self, record: CourseNote) -> CourseNote:
         try:
-            return await super().create(record)
+            return super().create(record)
         except IntegrityError as e:
             message = f"[CourseNoteRepository] failed to create course note {e}"
             logger.error(message)
@@ -30,24 +30,24 @@ class CourseNoteRepository(Repository[CourseNote, CourseNoteUpdate]):
             logger.error(message)
             raise CourseNoteAssociationError(message) from e
 
-    async def get(self, record_id: UUID) -> CourseNote | None:
+    def get(self, record_id: UUID) -> CourseNote | None:
         try:
-            return await super().get(record_id)
+            return super().get(record_id)
         except SQLAlchemyError as e:
             message = f"[CourseNoteRepository] failed to get course note {e}"
             logger.error(message)
             raise CourseNoteRetrievalError(message) from e
 
-    async def get_required(self, record_id: UUID) -> CourseNote:
-        note = await self.get(record_id)
+    def get_required(self, record_id: UUID) -> CourseNote:
+        note = self.get(record_id)
         if note is None:
             raise CourseNoteNotFoundError("", str(record_id))
         return note
 
-    async def get_note_read(self, record_id: UUID) -> CourseNoteRead:
-        return self.to_note_read(await self.get_required(record_id))
+    def get_note_read(self, record_id: UUID) -> CourseNoteRead:
+        return self.to_note_read(self.get_required(record_id))
 
-    async def get_by_course_and_note(
+    def get_by_course_and_note(
         self,
         course_id: UUID,
         note_id: UUID,
@@ -63,7 +63,7 @@ class CourseNoteRepository(Repository[CourseNote, CourseNoteUpdate]):
             logger.error(message)
             raise CourseNoteRetrievalError(message) from e
 
-    async def get_by_course_and_file(
+    def get_by_course_and_file(
         self,
         course_id: UUID,
         file_id: UUID,
@@ -79,7 +79,7 @@ class CourseNoteRepository(Repository[CourseNote, CourseNoteUpdate]):
             logger.error(message)
             raise CourseNoteRetrievalError(message) from e
 
-    async def list_by_course(self, course_id: UUID) -> list[CourseNote]:
+    def list_by_course(self, course_id: UUID) -> list[CourseNote]:
         try:
             return list(
                 self._session.exec(
@@ -91,7 +91,7 @@ class CourseNoteRepository(Repository[CourseNote, CourseNoteUpdate]):
             logger.error(message)
             raise CourseNoteRetrievalError(message) from e
 
-    async def list_by_owner(self, owner: User) -> list[CourseNote]:
+    def list_by_owner(self, owner: User) -> list[CourseNote]:
         try:
             stmt = (
                 select(CourseNote)
@@ -104,34 +104,34 @@ class CourseNoteRepository(Repository[CourseNote, CourseNoteUpdate]):
             logger.error(message)
             raise CourseNoteRetrievalError(message) from e
 
-    async def update(self, record: CourseNote, update: CourseNoteUpdate) -> CourseNote:
+    def update(self, record: CourseNote, update: CourseNoteUpdate) -> CourseNote:
         try:
-            return await super().update(record, update)
+            return super().update(record, update)
         except SQLAlchemyError as e:
             message = f"[CourseNoteRepository] failed to update course note {e}"
             logger.error(message)
             raise CourseNoteAssociationError(message) from e
 
-    async def update_by_id(
+    def update_by_id(
         self,
         record_id: UUID,
         update: CourseNoteUpdate,
     ) -> CourseNote:
-        note = await self.get(record_id)
+        note = self.get(record_id)
 
         if note is None:
             raise CourseNoteNotFoundError("", str(record_id))
 
-        return await self.update(note, update)
+        return self.update(note, update)
 
-    async def delete(self, record_id: UUID) -> None:
+    def delete(self, record_id: UUID) -> None:
         try:
-            note = await self.get(record_id)
+            note = self.get(record_id)
 
             if note is None:
                 raise CourseNoteNotFoundError("", str(record_id))
 
-            await super().delete(record_id)
+            super().delete(record_id)
         except CourseNoteNotFoundError:
             raise
         except SQLAlchemyError as e:

@@ -112,7 +112,7 @@ def extract_content(self: Task, data: LectureProcessingInput, run_id: str) -> li
             validated.append(candidate)
         with open_session() as session, note_mutation_lock(session, data.note_id):
             require_live_run(session, active_run_id, data.note_id)
-            existing = asyncio.run(NoteBlockRepo(session).list_by_note(data.note_id))
+            existing = NoteBlockRepo(session).list_by_note(data.note_id)
             if existing:
                 # A redelivered chain resumes the already committed batch.
                 return [str(block.id) for block in existing]
@@ -141,7 +141,7 @@ def embed_documents(self: Task, data: LectureProcessingInput, run_id: str) -> li
         ):
             raise ValueError("The note does not match the requested course and file")
         repo = NoteBlockRepo(session)
-        blocks = await repo.list_by_note(data.note_id)
+        blocks = repo.list_by_note(data.note_id)
         if not blocks:
             raise ValueError("No saved note blocks are available to embed")
         stores = CourseVectorStoreService(session)

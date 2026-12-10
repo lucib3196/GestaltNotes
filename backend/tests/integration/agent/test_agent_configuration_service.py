@@ -87,7 +87,7 @@ async def test_create_commits_agent_without_prompt_or_vectorstore(
     db_session.rollback()
 
     with Session(test_engine) as reader:
-        stored = await AgentConfigurationRepo(reader).get(agent_id)
+        stored = AgentConfigurationRepo(reader).get(agent_id)
 
         assert stored is not None
         assert stored.owner_id == owner_id
@@ -137,7 +137,7 @@ async def test_assign_owned_resources_commits_references(
     db_session.rollback()
 
     with Session(test_engine) as reader:
-        stored = await AgentConfigurationRepo(reader).get(agent_id)
+        stored = AgentConfigurationRepo(reader).get(agent_id)
 
         assert stored is not None
         assert stored.system_prompt_id == changes.get("system_prompt_id")
@@ -155,8 +155,8 @@ async def test_initialize_vectorstore_commits_store_and_attachment(
     db_session.rollback()
 
     with Session(test_engine) as reader:
-        stored_agent = await AgentConfigurationRepo(reader).get(agent_id)
-        stored_store = await VectorStoreConfigRepo(reader).get(store_id)
+        stored_agent = AgentConfigurationRepo(reader).get(agent_id)
+        stored_store = VectorStoreConfigRepo(reader).get(store_id)
 
         assert stored_agent is not None
         assert stored_store is not None
@@ -201,7 +201,7 @@ async def test_cannot_assign_another_users_resource(
     db_session.rollback()
 
     with Session(test_engine) as reader:
-        stored = await AgentConfigurationRepo(reader).get(agent_id)
+        stored = AgentConfigurationRepo(reader).get(agent_id)
 
         assert stored is not None
         assert stored.name == "Course tutor"
@@ -225,7 +225,7 @@ async def test_non_owner_cannot_update_agent(
     db_session.rollback()
 
     with Session(test_engine) as reader:
-        stored = await AgentConfigurationRepo(reader).get(agent_id)
+        stored = AgentConfigurationRepo(reader).get(agent_id)
 
         assert stored is not None
         assert stored.name == "Course tutor"

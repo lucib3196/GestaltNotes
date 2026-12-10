@@ -12,13 +12,13 @@ class EnrollmentRepo:
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    async def create(self, record: CourseEnrollment) -> CourseEnrollment:
+    def create(self, record: CourseEnrollment) -> CourseEnrollment:
         self._session.add(record)
         self._session.flush()
         self._session.refresh(record)
         return record
 
-    async def get(
+    def get(
         self,
         student_id: UUID,
         course_id: UUID,
@@ -28,7 +28,7 @@ class EnrollmentRepo:
             (student_id, course_id),
         )
 
-    async def update(
+    def update(
         self,
         record: CourseEnrollment,
         update: CourseEnrollmentUpdate,
@@ -45,29 +45,29 @@ class EnrollmentRepo:
         self._session.refresh(record)
         return record
 
-    async def update_by_id(
+    def update_by_id(
         self,
         student_id: UUID,
         course_id: UUID,
         update: CourseEnrollmentUpdate,
     ) -> CourseEnrollment:
-        record = await self.get(student_id, course_id)
+        record = self.get(student_id, course_id)
         if record is None:
             raise CourseEnrollmentNotFoundError(
                 f"Student '{student_id}' is not enrolled in course '{course_id}'"
             )
-        return await self.update(record, update)
+        return self.update(record, update)
 
-    async def delete(self, student_id: UUID, course_id: UUID) -> None:
-        record = await self.get(student_id, course_id)
+    def delete(self, student_id: UUID, course_id: UUID) -> None:
+        record = self.get(student_id, course_id)
         if record is not None:
             self._session.delete(record)
             self._session.flush()
 
-    async def list(self) -> Sequence[CourseEnrollment]:
+    def list(self) -> Sequence[CourseEnrollment]:
         return self._session.exec(select(CourseEnrollment)).all()
 
-    async def list_by_student(
+    def list_by_student(
         self,
         student_id: UUID,
     ) -> Sequence[CourseEnrollment]:
@@ -75,7 +75,7 @@ class EnrollmentRepo:
             select(CourseEnrollment).where(CourseEnrollment.student_id == student_id)
         ).all()
 
-    async def list_by_course(
+    def list_by_course(
         self,
         course_id: UUID,
     ) -> Sequence[CourseEnrollment]:
@@ -83,7 +83,7 @@ class EnrollmentRepo:
             select(CourseEnrollment).where(CourseEnrollment.course_id == course_id)
         ).all()
 
-    async def list_students(self, course_id: UUID) -> Sequence[User]:
+    def list_students(self, course_id: UUID) -> Sequence[User]:
         stmt = (
             select(User)
             .join(CourseEnrollment, col(CourseEnrollment.student_id) == col(User.id))

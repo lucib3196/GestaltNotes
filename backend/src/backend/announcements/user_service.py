@@ -20,7 +20,7 @@ class UserAnnouncementService:
         self._repo = AnnouncementRepository(session)
 
     async def get(self, an_id: UUID) -> Announcement | None:
-        return await self._repo.get(an_id)
+        return self._repo.get(an_id)
 
     async def list_announcements_for_user(
         self, user_id: UUID, *, unread_only: bool = False

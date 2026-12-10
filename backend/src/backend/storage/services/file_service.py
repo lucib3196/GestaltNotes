@@ -95,7 +95,7 @@ class FileService:
             await self._storage.upload(storage_key, data, content_type, overwrite=False)
             uploaded = True
             metadata = await self._storage.get_metadata(storage_key)
-            return await self._repo.create(
+            return self._repo.create(
                 File(
                     owner_id=self._resolve_user_id(owner),
                     original_name=self._resolve_filename(original_name),
@@ -136,7 +136,7 @@ class FileService:
         """Stage deletion of file metadata in the current transaction."""
         try:
             file = await self.get_file(file_id)
-            await self._repo.delete(file_id)
+            self._repo.delete(file_id)
             return file
         except FileNotFoundError:
             raise
@@ -153,7 +153,7 @@ class FileService:
     ) -> File:
         """Return file metadata by id."""
         try:
-            file = await self._repo.get(file_id)
+            file = self._repo.get(file_id)
             if file is None:
                 raise FileNotFoundError(str(file_id))
             return file
@@ -294,7 +294,7 @@ class FileService:
             file = await self.get_file(file_id)
             await self._storage.upload(file.storage_key, data, content_type)
             metadata = await self._storage.get_metadata(file.storage_key)
-            return await self._repo.update_by_id(
+            return self._repo.update_by_id(
                 file_id,
                 FileUpdate(
                     content_type=metadata.content_type or content_type,
@@ -339,7 +339,7 @@ class FileService:
             file.storage_key = new_key
             file.original_name = self._resolve_filename(name)
 
-            return await self._repo.update(file, FileUpdate())
+            return self._repo.update(file, FileUpdate())
         except FileNotFoundError:
             raise
         except Exception as e:

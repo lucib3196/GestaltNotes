@@ -12,7 +12,7 @@ class FeedbackRepository(Repository[Feedback, Feedback]):
     def __init__(self, session: Session) -> None:
         super().__init__(session, Feedback)
 
-    async def list_feedback(
+    def list_feedback(
         self,
         filters: FeedbackFilters,
         pagination: PaginationOptions,
