@@ -9,7 +9,6 @@ from sqlmodel import Session, col, select
 from backend.accounts.models import User
 from backend.adapters.repository import Repository
 from backend.agents.models import Prompt, PromptSummary, PromptUpdate
-from backend.agents.repo.prompt_repo import PromptRepo
 from backend.chat.exceptions import PromptServiceError
 from backend.core.logger import logger
 from backend.core.pagination import PaginationOptions

@@ -52,6 +52,7 @@ class PromptService:
             raise PromptServiceError("Failed to retrieve prompt") from exc
         if prompt is None:
             raise PromptNotFoundError(f"Prompt {uid} does not exist")
+        self._access.require_owner(user, prompt)
         return prompt
 
     async def update_prompt(
