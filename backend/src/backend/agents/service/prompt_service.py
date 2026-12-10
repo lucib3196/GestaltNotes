@@ -1,4 +1,3 @@
-from typing import Literal
 from uuid import UUID
 
 from sqlalchemy.exc import SQLAlchemyError
@@ -10,11 +9,6 @@ from backend.agents.models import Prompt, PromptBase, PromptUpdate
 from backend.agents.repo.prompt_repo import PromptRepo
 from backend.chat.exceptions import PromptNotFoundError, PromptServiceError
 from backend.core.logger import logger
-from backend.core.pagination import PaginationOptions
-
-
-class PromptListOptions(PaginationOptions):
-    sort: Literal["updated", "created"] = "updated"
 
 
 class PromptService:

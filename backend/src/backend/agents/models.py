@@ -174,6 +174,11 @@ class VectorStoreConfig(VectorstoreConfigBase, table=True):
     )
 
 
+class AgentConfigurationCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=150)
+    description: str | None = None
+
+
 class AgentConfiguration(SQLModel, table=True):
     """A user-owned agent that can be attached to a course."""
 
