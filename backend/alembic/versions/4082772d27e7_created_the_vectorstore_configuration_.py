@@ -92,13 +92,18 @@ def upgrade() -> None:
         )
         batch_op.drop_column("prompt")
 
+    constraints = sa.inspect(op.get_bind()).get_unique_constraints("course_vector_store")
+
     with op.batch_alter_table("course_vector_store", schema=None) as batch_op:
         batch_op.alter_column(
             "namespace_key", existing_type=sa.VARCHAR(), nullable=False
         )
-        batch_op.drop_constraint(
-            batch_op.f("course_vector_store_collection_name_key"), type_="unique"
-        )
+
+        for constraint in constraints:
+            name = constraint["name"]
+            if name is not None and constraint["column_names"] == ["collection_name"]:
+                batch_op.drop_constraint(batch_op.f(name), type_="unique")
+
         batch_op.create_unique_constraint("uq_namespace_key", ["namespace_key"])
 
     # ### end Alembic commands ###
