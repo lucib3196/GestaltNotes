@@ -8,12 +8,12 @@ on:
       - "backend/**"
       - ".github/workflows/backend_build.yml"
       - "packages/object_store/**"
-    branches: ["main", "dev"]
+    branches: ["main", "dev", "rework/note-processing-system"]
   pull_request:
     paths:
       - "backend/**"
       - ".github/workflows/backend_build.yml"
-    branches: ["main", "dev"]
+    branches: ["main", "dev", "rework/note-processing-system"]
 
 jobs:
   test:

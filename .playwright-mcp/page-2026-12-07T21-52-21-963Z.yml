@@ -1,0 +1,18 @@
+- generic [active] [ref=f5e1]:
+  - generic [ref=f5e2]:
+    - region "Notifications Alt+T"
+    - generic [ref=f5e3]:
+      - navigation [ref=f5e4]:
+        - generic [ref=f5e5]:
+          - navigation "Primary views" [ref=f5e7]:
+            - link "Home" [ref=f5e8] [cursor=pointer]:
+              - /url: /
+            - link "Chat" [ref=f5e9] [cursor=pointer]:
+              - /url: /chat
+          - generic [ref=f5e10]:
+            - button "Switch to light mode" [pressed] [ref=f5e11]
+            - link "Sign Up / Log In" [ref=f5e20] [cursor=pointer]:
+              - /url: /login
+      - main [ref=f5e21]:
+        - generic [ref=f5e22]: Loading...
+  - paragraph [ref=f5e23]: Running in emulator mode. Do not use with production credentials.

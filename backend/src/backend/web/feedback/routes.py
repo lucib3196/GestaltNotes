@@ -11,8 +11,8 @@ from backend.feedback.models import (
     FeedbackFilters,
     FeedbackRead,
     FeedbackSummary,
-    FeedbackUpload,
 )
+from backend.storage.schema import FileUpload
 from backend.web.accounts.dependencies import AdminDep, CurrentUserDep
 from backend.web.storage.dependency import FileServiceDep
 
@@ -105,7 +105,7 @@ async def create_feedback_with_images(
     images: Annotated[list[UploadFile] | None, File()] = None,
 ) -> FeedbackRead:
     files = images or []
-    uploads: list[FeedbackUpload] = []
+    uploads: list[FileUpload] = []
     max_bytes = 5 * 1024 * 1024
     try:
         if not description.strip():
@@ -119,7 +119,7 @@ async def create_feedback_with_images(
             if not data or len(data) > max_bytes:
                 raise HTTPException(422, "Images must be between 1 byte and 5 MB")
             uploads.append(
-                FeedbackUpload(
+                FileUpload(
                     filename=image.filename or "screenshot",
                     content_type=image.content_type,
                     data=data,

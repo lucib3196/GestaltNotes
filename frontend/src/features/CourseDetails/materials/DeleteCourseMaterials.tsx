@@ -6,7 +6,6 @@ import { useDeleteCourseNote } from "../../../hooks/courses";
 import type { CourseNoteOverview } from "../../../services/courses";
 import { useAuth } from "../../Auth";
 import { useCourseDetailsStore } from "../state";
-import { activeRun } from "./processingStatus";
 
 type DeleteFailure = { id: string; title: string; message: string };
 
@@ -30,9 +29,7 @@ export default function DeleteCourseMaterials({ onDeleted }: Props) {
     const note = notesById[id];
     return note?.course_id === courseId ? [note] : [];
   });
-  const processing = checkedNotes.some((note) =>
-    activeRun(note.processing.latest_run?.status),
-  );
+
 
   const closeModal = useCallback((visible: boolean) => {
     if (!visible && !deleteLock.current) {
@@ -83,8 +80,7 @@ export default function DeleteCourseMaterials({ onDeleted }: Props) {
     <>
       <button
         type="button"
-        disabled={!checkedNotes.length || processing || deleting}
-        title={processing ? "Wait for selected files to finish processing" : undefined}
+        disabled={!checkedNotes.length || deleting}
         onClick={() => {
           // Freeze the checked targets so confirmation always matches deletion.
           setTargets([...checkedNotes]);
@@ -104,7 +100,9 @@ export default function DeleteCourseMaterials({ onDeleted }: Props) {
           </ul>
           <p className="mt-3 text-sm text-text-muted">
             This permanently deletes these uploaded files, their extracted lecture
-            materials, and all associated embeddings. This cannot be undone.
+            materials, and all associated embeddings. Any active job will be stopped
+            before deletion. If work is still finishing, wait and retry the deletion.
+            This cannot be undone.
           </p>
           {failures.length > 0 && (
             <div role="alert" className="mt-3 space-y-2 text-sm text-red-600 dark:text-red-400">

@@ -52,6 +52,13 @@ export function createCourseNoteStore(): CourseNoteSliceCreator {
         notesById: byId,
       });
     },
+    setNoteProcessing: (id, processing) =>
+      set((state) => {
+        const note = state.notesById[id];
+        return note ? {
+          notesById: { ...state.notesById, [id]: { ...note, processing } },
+        } : {};
+      }),
     removeNotes: (ids) =>
       set((state) => {
         const removed = new Set(ids);

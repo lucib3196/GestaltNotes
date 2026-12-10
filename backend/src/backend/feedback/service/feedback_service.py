@@ -13,11 +13,10 @@ from backend.feedback.models import (
     FeedbackCreate,
     FeedbackIssueLink,
     FeedbackRead,
-    FeedbackUpload,
-    FeedbackUploadRead,
 )
 from backend.feedback.repository.repository import FeedbackRepository
 from backend.storage.models import File
+from backend.storage.schema import FileUpload, FileUploadRead
 from backend.storage.services.file_service import FileService
 from backend.storage.utils import normalize_storage_key
 
@@ -34,7 +33,7 @@ class FeedbackService:
         self,
         user_id: UUID,
         data: FeedbackCreate,
-        uploads: Sequence[FeedbackUpload] = (),
+        uploads: Sequence[FileUpload] = (),
     ) -> FeedbackRead:
         staged_keys: list[str] = []
         files: list[File] = []
@@ -139,7 +138,7 @@ class FeedbackService:
         return FeedbackRead(
             **feedback.model_dump(),
             attachments=[
-                FeedbackUploadRead(
+                FileUploadRead(
                     id=file.id,
                     filename=file.original_name,
                     content_type=file.content_type,

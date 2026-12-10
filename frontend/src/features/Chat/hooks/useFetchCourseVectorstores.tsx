@@ -1,7 +1,4 @@
-import {
-  EnrollmentsAPI,
-  type CourseChatContext,
-} from "../../../services/enrollments";
+import { getCourseChatContext, type CourseChatContext } from "../../../services/chat/courseContext";
 import { useAuth } from "../../Auth";
 import { useState, useEffect } from "react";
 
@@ -24,7 +21,7 @@ export function useFetchCourseVectorstore() {
       try {
         const token = await user.getIdToken();
         if (!active) return;
-        const configs = await EnrollmentsAPI.getChatContext(token);
+        const configs = await getCourseChatContext(token);
         if (active) setConfigs(configs);
       } catch (err) {
         if (active) {

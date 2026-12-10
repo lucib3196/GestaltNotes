@@ -1,6 +1,5 @@
 from collections.abc import Generator
 from contextlib import contextmanager
-from time import perf_counter
 from uuid import UUID
 
 from celery import Task
@@ -9,30 +8,75 @@ from celery.exceptions import Ignore, Reject, Retry
 from backend.core.logger import logger
 from backend.database.config import open_session
 
-from .models import ProcessingStage, ProcessingStatus, ProcessingUpdate
-from .processing_run_repository import ProcessingRunRepository
+from .models import (
+    LectureProcessingRun,
+    ProcessingStage,
+    ProcessingStatus,
+    ProcessingUpdate,
+)
+from .resources import processing_run_scope
 
 
-def update_run(run_id: UUID, changes: ProcessingUpdate) -> None:
-    """Persist a run update in its own transaction."""
-    with open_session() as session, session.begin():
-        repo = ProcessingRunRepository(session)
-        run = repo.get(run_id)
-        if run is None:
-            raise LookupError(f"Processing run '{run_id}' not found")
-        repo.update(run, changes)
-
-
-def try_update_run(run_id: UUID, changes: ProcessingUpdate) -> None:
-    """Record an exceptional outcome without replacing the original error."""
+def update_run(
+    run_id: UUID,
+    status: ProcessingStatus,
+    stage: ProcessingStage,
+    *,
+    exc: Exception | None = None,
+) -> None:
+    """Record an interruption without replacing the original exception."""
     try:
-        update_run(run_id, changes)
+        with processing_run_scope() as service:
+            service.update_run(
+                run_id,
+                ProcessingUpdate(
+                    status=status,
+                    stage=stage,
+                    error_type=type(exc).__name__ if exc else None,
+                    error_message=(
+                        f"Processing failed during {stage.value}" if exc else None
+                    ),
+                ),
+            )
     except Exception:
         logger.exception(
-            "Could not persist processing status: run_id=%s status=%s",
+            "Could not record processing interruption: run_id=%s status=%s",
             run_id,
-            changes.status,
+            status,
         )
+
+
+def publish_progress(
+    task: Task,
+    run_id: UUID,
+    state: ProcessingStatus,
+    stage: ProcessingStage,
+) -> None:
+    """Publish progress without failing the task if reporting is unavailable."""
+    try:
+        task.update_state(
+            state=state,
+            meta={"run_id": str(run_id), "stage": stage.value},
+        )
+    except Exception:
+        logger.warning(
+            "Could not publish processing progress: run_id=%s task_id=%s stage=%s",
+            run_id,
+            task.request.id,
+            stage.value,
+            exc_info=True,
+        )
+
+
+def check_run(run_id: UUID) -> None:
+    with open_session() as session:
+        association = session.get(LectureProcessingRun, run_id)
+        if association is None:
+            from .lifecycle import RunStopped
+
+            raise RunStopped()
+        confirm_stop(session, association.note_id, run_id)
+        require_live_run(session, run_id, association.note_id)
 
 
 @contextmanager
@@ -43,74 +87,25 @@ def processing_state(
     stage: ProcessingStage,
     final_stage: bool = False,
 ) -> Generator[None]:
-    """Track a stage, preserving exceptions raised by the processing work."""
-    task_id = task.request.id
-    started = perf_counter()
 
-    # Required: don't start work if its run cannot be updated.
-    update_run(
-        run_id,
-        ProcessingUpdate(
-            status=ProcessingStatus.STARTED,
-            stage=stage,
-            error_type=None,
-            error_message=None,
-        ),
-    )
-
-    logger.info(
-        "Processing stage started: run_id=%s task_id=%s stage=%s",
-        run_id,
-        task_id,
-        stage.value,
-    )
-
+    check_run(run_id)
+    update_run(run_id, status=ProcessingStatus.PROGRESS, stage=stage)
+    publish_progress(task, run_id, ProcessingStatus.PROGRESS, stage)
     try:
-        task.update_state(
-            state=ProcessingStatus.PROGRESS.value,
-            meta={"run_id": str(run_id), "stage": stage.value},
-        )
         yield
 
+        check_run(run_id)
         if final_stage:
-            update_run(run_id, ProcessingUpdate(status=ProcessingStatus.SUCCESS))
-
-    except Retry:
-        try_update_run(
-            run_id,
-            ProcessingUpdate(status=ProcessingStatus.RETRY, stage=stage),
-        )
-        logger.warning(
-            "Processing retry requested: run_id=%s stage=%s", run_id, stage.value
-        )
-        raise
+            update_run(run_id, status=ProcessingStatus.SUCCESS, stage=stage)
 
     except (Ignore, Reject):
-        # These are Celery control signals, not ordinary processing failures.
+        raise
+
+    except Retry:
+        update_run(run_id, status=ProcessingStatus.RETRY, stage=stage)
+
         raise
 
     except Exception as exc:
-        logger.exception(
-            "Processing stage failed: run_id=%s task_id=%s stage=%s",
-            run_id,
-            task_id,
-            stage.value,
-        )
-        try_update_run(
-            run_id,
-            ProcessingUpdate(
-                status=ProcessingStatus.FAILURE,
-                stage=stage,
-                error_type=type(exc).__name__,
-                error_message=f"Processing failed during {stage.value}",
-            ),
-        )
+        update_run(run_id, status=ProcessingStatus.FAILURE, stage=stage, exc=exc)
         raise
-
-    else:
-        logger.info(
-            "Processing stage completed: run_id=%s stage=%s elapsed_seconds=%.2f",
-            run_id,
-            stage.value,
-            perf_counter() - started,
-        )

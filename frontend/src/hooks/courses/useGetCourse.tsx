@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../features/Auth";
 import { CoursesAPI, type Course } from "../../services/courses";
 
-export function useGetCourse(courseId: string | undefined) {
+export function useGetCourse(courseId: string | undefined, student = false) {
   const { user } = useAuth();
   const requestId = useRef(0);
   const [course, setCourse] = useState<Course | null>(null);
@@ -23,7 +23,9 @@ export function useGetCourse(courseId: string | undefined) {
 
     try {
       const token = await user.getIdToken();
-      const courseData = await CoursesAPI.getCourse(token, courseId);
+      const courseData = await (student
+        ? CoursesAPI.getEnrolledCourse(token, courseId)
+        : CoursesAPI.getCourse(token, courseId));
       if (request === requestId.current) setCourse(courseData);
       return courseData;
     } catch (err) {
@@ -34,7 +36,7 @@ export function useGetCourse(courseId: string | undefined) {
     } finally {
       if (request === requestId.current) setLoading(false);
     }
-  }, [user, courseId]);
+  }, [user, courseId, student]);
 
   useEffect(() => {
     let active = true;

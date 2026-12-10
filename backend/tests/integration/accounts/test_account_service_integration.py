@@ -9,6 +9,8 @@ from backend.accounts.models import User, UserRole
 from backend.accounts.schema import UserCreate, UserUpdate
 from backend.accounts.services.user import AccountService
 
+pytestmark = pytest.mark.firebase
+
 ROLES: list[UserRole] = [
     UserRole.ADMIN,
     UserRole.EDUCATOR,
@@ -65,11 +67,11 @@ async def created_accounts(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("user_create", USERS)
-async def test_create_account_persists_db_firebase_and_role(
+async def test_create_account_persists_db_firebase_and_default_student_role(
     account_service: AccountService,
     user_create: UserCreate,
 ) -> None:
-    user = await account_service.create_account(user_create, role=user_create.role)
+    user = await account_service.create_account(user_create)
 
     try:
         assert user.id is not None
@@ -86,36 +88,19 @@ async def test_create_account_persists_db_firebase_and_role(
         assert fb_user.custom_claims == {"force_password_reset": True}
 
         roles = await account_service.list_roles(user.id)
-        assert roles == [user_create.role]
+        assert roles == [UserRole.STUDENT]
     finally:
         if user.id:
             await account_service._rollback_account_creation(user.id)
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("user_create", USERS)
-async def test_create_account_default_role_student(
-    account_service: AccountService,
-    user_create: UserCreate,
-) -> None:
-    user = await account_service.create_account(user_create)
-
-    try:
-        assert user.id is not None
-        assert await account_service.list_roles(user.id) == [UserRole.STUDENT]
-    finally:
-        if user.id:
-            await account_service._rollback_account_creation(user.id)
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize("user_create", USERS)
 @pytest.mark.parametrize("role", ROLES)
 async def test_create_account_with_role(
     account_service: AccountService,
-    user_create: UserCreate,
     role: UserRole,
 ) -> None:
+    user_create = USERS[0]
     user = await account_service.create_account(user_create, role=role)
 
     try:

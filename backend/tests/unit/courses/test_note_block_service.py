@@ -24,7 +24,9 @@ def indexer(mocker: MockerFixture):
 
 @pytest.fixture
 def session():
-    return Mock(spec=Session)
+    session = Mock(spec=Session)
+    session.exec.return_value.all.return_value = []
+    return session
 
 
 @pytest.fixture

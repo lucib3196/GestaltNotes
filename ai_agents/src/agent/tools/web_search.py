@@ -3,7 +3,8 @@ from typing import Any, Literal
 from langchain.tools import ToolRuntime, tool
 from pydantic import BaseModel, Field
 
-from agent.middlewear.model_routing import ConfigSchema, get_model
+from agent.config.context import ContextSchema
+from agent.middlewear.model_routing import get_model
 
 
 class WebSearchCitation(BaseModel):
@@ -31,7 +32,7 @@ class WebSearchArtifact(BaseModel):
 )
 async def web_search(
     query: str,
-    runtime: ToolRuntime[ConfigSchema],
+    runtime: ToolRuntime[ContextSchema],
     num_sources: int = 3,
 ) -> tuple[str, dict[str, Any]]:
     model = get_model(runtime.context.model)

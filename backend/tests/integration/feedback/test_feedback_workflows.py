@@ -8,10 +8,10 @@ from backend.feedback.models import (
     FeedbackCategory,
     FeedbackCreate,
     FeedbackStatus,
-    FeedbackUpload,
 )
 from backend.feedback.repository.repository import FeedbackRepository
 from backend.feedback.service.feedback_service import FeedbackService
+from backend.storage.schema import FileUpload
 from backend.storage.services.file_service import FileService
 
 
@@ -32,7 +32,7 @@ async def test_create_and_get_feedback(
         key=key, size=len(content), content_type="image/png"
     )
     uploads = (
-        [FeedbackUpload(filename="screen.png", data=content, content_type="image/png")]
+        [FileUpload(filename="screen.png", data=content, content_type="image/png")]
         if with_attachment
         else []
     )
@@ -88,11 +88,7 @@ async def test_delete_feedback_with_attachment_cleans_records_and_blob(
     created = await service.create(
         owner.id,
         FeedbackCreate(description="PLAYTEST deletion"),
-        [
-            FeedbackUpload(
-                filename="screen.png", data=b"image", content_type="image/png"
-            )
-        ],
+        [FileUpload(filename="screen.png", data=b"image", content_type="image/png")],
     )
     await service.delete_by_user(owner.id, created.id)
     assert db_session.get(Feedback, created.id) is None

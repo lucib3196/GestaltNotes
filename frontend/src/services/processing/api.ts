@@ -67,7 +67,36 @@ export class ProcessingTasksAPI {
     signal?: AbortSignal,
   ): Promise<ProcessingTaskStarted> {
     const res = await api.post<ProcessingTaskStarted>(
-      `${notePath(courseId, noteId)}/process`,
+      `${notePath(courseId, noteId)}/extract`,
+      undefined,
+      requestConfig(token, signal),
+    );
+    return res.data;
+  }
+
+  static async reembedLecture(
+    token: string,
+    courseId: string,
+    noteId: string,
+    signal?: AbortSignal,
+  ): Promise<ProcessingTaskStarted> {
+    const res = await api.post<ProcessingTaskStarted>(
+      `${notePath(courseId, noteId)}/reembed`,
+      undefined,
+      requestConfig(token, signal),
+    );
+    return res.data;
+  }
+
+  static async cancelRun(
+    token: string,
+    courseId: string,
+    noteId: string,
+    runId: string,
+    signal?: AbortSignal,
+  ): Promise<LectureProcessingStatus> {
+    const res = await api.post<LectureProcessingStatus>(
+      `${notePath(courseId, noteId)}/runs/${encodeURIComponent(runId)}/cancel`,
       undefined,
       requestConfig(token, signal),
     );

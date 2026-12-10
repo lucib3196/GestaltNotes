@@ -1,4 +1,4 @@
-from gestalt_models import FlowDiagram
+from gestalt_models.structured_output import FlowDiagram
 from langchain_core.language_models.chat_models import BaseChatModel
 
 

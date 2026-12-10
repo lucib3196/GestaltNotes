@@ -2,7 +2,7 @@
 
 from typing import Annotated, Literal
 
-from gestalt_models import Flashcard, FlashcardSet
+from gestalt_models.structured_output import Flashcard, FlashcardSet
 from langchain.tools import tool
 from pydantic import BaseModel, Field
 

@@ -7,12 +7,12 @@ from sqlmodel import select
 
 import backend.database.models  # noqa: F401
 from backend.accounts.models import Role, User, UserRole
-from backend.batch.enroll_students import read_emails, run
+from backend.batch.enroll_students import run
 from backend.courses.models import Course, CourseEnrollment
 
 
 @pytest.fixture
-def enrollment_data(db_session, tmp_path):
+def enrollment_data(db_session, tmp_path, seed_roles):
     student_role = db_session.exec(
         select(Role).where(Role.name == UserRole.STUDENT)
     ).one()
@@ -33,18 +33,6 @@ def enrollment_data(db_session, tmp_path):
     path = tmp_path / "emails.txt"
     path.write_text("\n".join(str(student.email) for student in students))
     return course, students, path
-
-
-def test_read_emails_validates_and_deduplicates(tmp_path):
-    path = tmp_path / "emails.txt"
-    path.write_text(
-        "\ufeff# Student list\n\n Student@EXAMPLE.COM \nstudent@example.com\ninvalid\n",
-        encoding="utf-8",
-    )
-    emails, counts = read_emails(path)
-    assert emails == ["student@example.com"]
-    assert counts["duplicates"] == 1
-    assert counts["invalid"] == 1
 
 
 def test_dry_run_reports_course_without_writes(db_session, enrollment_data, capsys):

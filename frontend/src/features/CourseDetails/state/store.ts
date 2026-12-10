@@ -9,16 +9,20 @@ import {
   createCourseFileSlice,
   type CourseFileStore,
 } from "../../../stores/courseFiles";
+import type { Course } from "../../../services/courses";
 
 export type CourseDetailsStore = CourseStore &
   CourseFileStore &
   CourseNoteStore;
 
-export function createCourseDetailsStore(courseId: string) {
+
+
+export function createCourseDetailsStore(course: Course) {
   return createStore<CourseDetailsStore>()((...args) => ({
     ...createCourseNoteStore()(...args),
     ...createCourseStore<CourseDetailsStore>()(...args),
     ...createCourseFileSlice<CourseDetailsStore>()(...args),
-    selectedCourseId: courseId,
+    selectedCourse: course,
+    selectedCourseId: course.id
   }));
 }

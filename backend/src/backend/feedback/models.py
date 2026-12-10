@@ -6,22 +6,11 @@ from pydantic import AwareDatetime, BaseModel
 from sqlalchemy import DateTime, Enum, Text
 from sqlmodel import Field, SQLModel
 
+from backend.storage.schema import FileUploadRead
+
 
 def utc_now() -> datetime:
     return datetime.now(UTC)
-
-
-class FeedbackUpload(BaseModel):
-    filename: str
-    data: bytes
-    content_type: str | None = None
-
-
-class FeedbackUploadRead(BaseModel):
-    id: UUID
-    filename: str
-    content_type: str | None = None
-    size_bytes: int | None = None
 
 
 class FeedbackStatus(StrEnum):
@@ -110,7 +99,7 @@ class FeedbackSummary(FeedbackCreate):
 
 
 class FeedbackRead(FeedbackSummary):
-    attachments: list[FeedbackUploadRead] = Field(default_factory=list)
+    attachments: list[FileUploadRead] = Field(default_factory=list)
 
 
 class FeedbackIssue(FeedbackTimestamps, table=True):

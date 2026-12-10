@@ -92,6 +92,17 @@ class ProcessingRun(ProcessingRunBase, table=True):
         ),
     )
 
+    cancellation_requested_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+        description="When there was a cancellation. ",
+    )
+    write_safe_after: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+        description="When it is okay to write",
+    )
+
     lecture_run: Optional["LectureProcessingRun"] = Relationship(
         back_populates="run",
         sa_relationship_kwargs={"uselist": False},
@@ -137,13 +148,12 @@ class ProcessingRunRead(ProcessingRunBase):
     id: UUID
     created_at: datetime
     updated_at: datetime
+    cancellation_requested_at: datetime | None = None
+    write_safe_after: datetime | None = None
 
 
 class ProcessingUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
-
-    celery_task_id: UUID | None = None
-    task_type: str | None = None
     status: ProcessingStatus | None = None
     stage: ProcessingStage | None = None
     attempt_count: int | None = Field(default=None, ge=0)
@@ -198,6 +208,9 @@ class LectureProcessingStatusRead(BaseModel):
     has_succeeded: bool
     can_process: bool
     latest_run: ProcessingRunRead | None
+    active_run: ProcessingRunRead | None = None
+    has_blocks: bool = False
+    can_reembed: bool = False
 
 
 # ---------------------------------------------------------------------------

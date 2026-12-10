@@ -50,6 +50,12 @@ const badgeStyles = {
     Icon: FiCircle,
     tone: "bg-surface-muted text-text-muted",
   },
+  stopping: {
+    label: "Stop requested…", Icon: FiLoader, tone: "bg-surface-muted text-text-muted",
+  },
+  waiting: {
+    label: "Waiting for current work to finish…", Icon: FiClock, tone: "bg-surface-muted text-text-muted",
+  },
   checking: {
     label: "Checking result…",
     Icon: FiLoader,
@@ -62,7 +68,7 @@ export function ProcessingBadge({ status, stage }: {
   stage?: ProcessingStage;
 }) {
   const { label, Icon, tone } = badgeStyles[status];
-  const spinning = ["starting", "running", "retrying", "checking"].includes(
+  const spinning = ["starting", "running", "retrying", "checking", "stopping"].includes(
     status,
   );
   return (

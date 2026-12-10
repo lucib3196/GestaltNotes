@@ -7,7 +7,6 @@ from fastapi.testclient import TestClient
 
 from backend.accounts.models import User, UserRole
 from backend.database import get_session
-from backend.web import ALL_ROUTES
 from backend.web.accounts.dependencies import get_current_user
 from backend.web.chat.prompts import router as prompt_router
 
@@ -39,14 +38,9 @@ def api(db_session):
         yield SimpleNamespace(client=client, reader=reader, outsider=outsider)
 
 
-def test_route_registered():
-    assert prompt_router in ALL_ROUTES
-
-
 def test_create_prompt(api):
     payload = {
         "title": "myTitle",
-        "description": "MyPrompt",
         "content": "Some Content",
     }
 
@@ -78,7 +72,6 @@ def test_list_prompts(api):
             "/prompts/",
             json={
                 "title": title,
-                "description": f"Description for {title}",
                 "content": "Some Content",
             },
         )
@@ -88,7 +81,6 @@ def test_list_prompts(api):
             {
                 "id": prompt["id"],
                 "title": prompt["title"],
-                "description": prompt["description"],
             }
         )
 

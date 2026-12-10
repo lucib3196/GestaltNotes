@@ -7,10 +7,10 @@ from object_store import BlobStorage, FirebaseBlobStorage
 from backend.core import get_settings
 from backend.core.exceptions import MissingConfigError
 from backend.core.firebase import initialize_firebase_app
+from backend.courses.management.course_management import CourseManagementService
 from backend.courses.models import NoteBlock, NoteBlockUpdate
 from backend.courses.repo.course_notes_repo import CourseNoteRepository
 from backend.courses.repo.note_blocks_repo import NoteBlockRepo
-from backend.courses.service.course_management import CourseManagementService
 from backend.courses.service.course_note_service import CourseNoteService
 from backend.courses.service.document_builder import NoteBlockDocumentBuilder
 from backend.courses.service.note_block_service import NoteBlockService
@@ -19,8 +19,17 @@ from backend.courses.vector_store.course_vector_store_service import (
 )
 from backend.database.config import open_session
 from backend.indexer.indexer import IndexingService
-from backend.processing.processing_run_repository import ProcessingRunRepository
+from backend.processing.repository.processing_run_repository import (
+    ProcessingRunRepository,
+)
+from backend.processing.service.processing_service import ProcessingRunService
 from backend.storage import FileService
+
+
+@contextmanager
+def processing_run_scope() -> Generator[ProcessingRunService, None, None]:
+    with open_session() as session:
+        yield ProcessingRunService(session, ProcessingRunRepository(session))
 
 
 def create_storage() -> BlobStorage:
@@ -79,9 +88,3 @@ def course_note_scope(
 @contextmanager
 def block_builder() -> Generator[NoteBlockDocumentBuilder, None, None]:
     yield NoteBlockDocumentBuilder()
-
-
-@contextmanager
-def processing_run_scope() -> Generator[ProcessingRunRepository, None, None]:
-    with open_session() as session:
-        yield ProcessingRunRepository(session)

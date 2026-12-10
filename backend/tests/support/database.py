@@ -4,7 +4,6 @@ from sqlalchemy.pool import StaticPool
 from sqlmodel import Session, SQLModel, create_engine
 
 import backend.database.models  # noqa: F401 -- Register all database tables.
-from backend.core.logger import logger
 
 
 @pytest.fixture(scope="function")
@@ -24,22 +23,18 @@ def test_engine():
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.close()
 
-    SQLModel.metadata.create_all(engine)
-    yield engine
-    engine.dispose()
+    try:
+        SQLModel.metadata.create_all(engine)
+        yield engine
+    finally:
+        engine.dispose()
 
 
 @pytest.fixture(scope="function")
 def db_session(test_engine):
     """Provide a new SQLModel session for each test with isolation."""
     with Session(test_engine, expire_on_commit=False) as session:
-        yield session
-        session.rollback()
-
-
-@pytest.fixture(autouse=True)
-def _clean_db(db_session, test_engine) -> None:
-    """Automatically reset database tables between tests."""
-    logger.debug("Cleaning Database")
-    SQLModel.metadata.drop_all(test_engine)
-    SQLModel.metadata.create_all(test_engine)
+        try:
+            yield session
+        finally:
+            session.rollback()

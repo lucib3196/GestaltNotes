@@ -1,7 +1,6 @@
-export { EnrollmentsAPI } from "./api";
+export { EnrollmentManagementAPI } from "./api";
 export type {
   CourseEnrollment,
-  CourseVectorStore,
-  CourseChatContext,
   EnrollmentStudent,
+  EnrollmentSummary,
 } from "./types";

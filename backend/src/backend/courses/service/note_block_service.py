@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from contextlib import ExitStack
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
@@ -54,6 +55,18 @@ class NoteBlockService:
         return (await self.create_many([block]))[0]
 
     async def create_many(self, blocks: list[NoteBlock]) -> list[NoteBlock]:
+        if not blocks:
+            return []
+        note_ids = {block.course_note_id for block in blocks}
+        if None in note_ids:
+            raise NoteBlockValidationError("Every block requires a source note")
+        with ExitStack() as locks:
+            for note_id in sorted(note_ids, key=str):
+                locks.enter_context(note_mutation_lock(self._session, note_id))
+                ensure_deletable(self._session, note_id)
+            return await self._create_many(blocks)
+
+    async def _create_many(self, blocks: list[NoteBlock]) -> list[NoteBlock]:
         """Validate and save all blocks in one transaction, then index them.
 
         Indexing stops at the first failure; saved blocks remain committed.
@@ -100,17 +113,26 @@ class NoteBlockService:
 
         return block
 
-    async def update(
+    async def update(self, block_id: UUID, update: NoteBlockUpdate) -> NoteBlock:
+        block = await self.get(block_id)
+        if block.course_note_id is None:
+            raise NoteBlockValidationError("Block has no source note")
+        with note_mutation_lock(self._session, block.course_note_id):
+            self._session.refresh(block)
+            ensure_deletable(self._session, block.course_note_id)
+            return await self._update(block, update)
+
+    async def _update(
         self,
-        block_id: UUID,
+        block: NoteBlock,
         update: NoteBlockUpdate,
     ) -> NoteBlock:
         """Validate changes, increment the revision, commit, then reindex the block.
 
         Indexing failure does not undo the committed edit.
         """
+        block_id = block.id
         try:
-            block = await self.get(block_id)
             changes = update.model_dump(exclude_unset=True)
 
             if not changes:
@@ -146,12 +168,20 @@ class NoteBlockService:
         return saved
 
     async def delete(self, block_id: UUID) -> None:
+        block = await self.get(block_id)
+        if block.course_note_id is None:
+            raise NoteBlockValidationError("Block has no source note")
+        with note_mutation_lock(self._session, block.course_note_id):
+            self._session.refresh(block)
+            ensure_deletable(self._session, block.course_note_id)
+            return await self._delete(block_id)
+
+    async def _delete(self, block_id: UUID) -> None:
         """Remove the block's vector, then delete and commit its database row.
 
         A database failure does not restore an already removed vector.
         """
         try:
-            await self.get(block_id)
             await self._get_indexer().delete([block_id])
             await self._blocks.delete(block_id)
             self._session.commit()
@@ -168,6 +198,14 @@ class NoteBlockService:
         logger.info("Note block deleted: block_id=%s", block_id)
 
     async def delete_by_note_id(self, note_id: UUID, *, commit: bool = True) -> None:
+        if not commit:
+            # The enclosing note-deletion workflow owns the mutation lock.
+            return await self._delete_by_note_id(note_id, commit=False)
+        with note_mutation_lock(self._session, note_id):
+            ensure_deletable(self._session, note_id)
+            return await self._delete_by_note_id(note_id, commit=True)
+
+    async def _delete_by_note_id(self, note_id: UUID, *, commit: bool) -> None:
         """Remove a note's vectors before deleting its block rows.
 
         Set commit=False when an outer workflow owns the transaction.
@@ -189,11 +227,19 @@ class NoteBlockService:
             raise
 
     async def reindex(self, block_id: UUID, *, force_recreate: bool = False) -> None:
+        block = await self.get(block_id)
+        if block.course_note_id is None:
+            raise NoteBlockValidationError("Block has no source note")
+        with note_mutation_lock(self._session, block.course_note_id):
+            self._session.refresh(block)
+            ensure_deletable(self._session, block.course_note_id)
+            return await self._reindex(block_id, force_recreate=force_recreate)
+
+    async def _reindex(self, block_id: UUID, *, force_recreate: bool = False) -> None:
         """Synchronize an existing block's document without changing its source data.
 
         Skip unchanged documents unless force_recreate is True.
         """
-        await self.get(block_id)
         await self._get_indexer().index(block_id, force_recreate=force_recreate)
 
     @staticmethod

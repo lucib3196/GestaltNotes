@@ -1,5 +1,3 @@
-import re
-import unicodedata
 from urllib.parse import urlparse
 from uuid import UUID
 
@@ -185,6 +183,7 @@ class CourseVectorStoreService:
         embeddings = GoogleGenerativeAIEmbeddings(
             model=record.embedding_model,
             api_key=settings.GOOGLE_API_KEY,  # type: ignore
+            client_args={"timeout": 60},
         )
         if record.provider == VectorstoreProvider.POSTGRES:
             vector_store = PGVector(
@@ -193,6 +192,7 @@ class CourseVectorStoreService:
                 connection=connection_url.render_as_string(hide_password=False),
                 use_jsonb=True,
                 async_mode=async_mode,
+                engine_args={"connect_args": {"options": "-c statement_timeout=60000"}},
             )
         else:
             vector_store = AstraDBVectorStore(
@@ -206,25 +206,3 @@ class CourseVectorStoreService:
     # -----------------------------------------------------------------------
     # Name normalization
     # -----------------------------------------------------------------------
-
-    @staticmethod
-    def normalize_collection_name(name: str) -> str:
-        """Normalize a collection name without silently truncating it.
-
-        Names use lowercase ASCII letters, digits, and underscores, start
-        with a letter, and contain at most 48 characters.
-        """
-        normalized = unicodedata.normalize("NFKD", name)
-        normalized = normalized.encode("ascii", errors="ignore").decode("ascii")
-        normalized = re.sub(r"[^a-z0-9]+", "_", normalized.lower()).strip("_")
-
-        if not normalized:
-            raise ValueError("Collection name must contain ASCII letters or digits")
-
-        if not normalized[0].isalpha():
-            normalized = f"collection_{normalized}"
-
-        if len(normalized) > 48:
-            raise ValueError("Normalized collection name must not exceed 48 characters")
-
-        return normalized

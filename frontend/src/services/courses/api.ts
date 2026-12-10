@@ -41,6 +41,20 @@ export class CoursesAPI {
     return res.data;
   }
 
+  static async listEnrolledCourses(token: string): Promise<Course[]> {
+    const res = await api.get<Course[]>("/student/courses", {
+      headers: authHeaders(token),
+    });
+    return res.data;
+  }
+
+  static async getEnrolledCourse(token: string, courseId: string): Promise<Course> {
+    const res = await api.get<Course>(`/student/courses/${encodeURIComponent(courseId)}`, {
+      headers: authHeaders(token),
+    });
+    return res.data;
+  }
+
   static async getCourse(token: string, courseId: string): Promise<Course> {
     const res = await api.get<Course>(`${base}/${encodeURIComponent(courseId)}`, {
       headers: authHeaders(token),

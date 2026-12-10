@@ -5,10 +5,21 @@ import { useEffect } from "react";
 import DeleteCourseMaterials from "./DeleteCourseMaterials";
 type Props = {
   materials: ReturnType<typeof useCourseMaterials>;
+  readOnly?: boolean;
 };
 
-export default function CourseMaterials({ materials }: Props) {
-  const { notes, loading, error, refetch, refreshNote, removeDeletedMaterials } = materials;
+export default function CourseMaterials({
+  materials,
+  readOnly = false,
+}: Props) {
+  const {
+    notes,
+    loading,
+    error,
+    refetch,
+    refreshNote,
+    removeDeletedMaterials,
+  } = materials;
   const setNotes = useCourseDetailsStore((s) => s.setNotes);
   useEffect(() => setNotes(notes), [notes, setNotes]);
 
@@ -27,7 +38,9 @@ export default function CourseMaterials({ materials }: Props) {
         )}
       </header>
 
-      {!loading && !error && <DeleteCourseMaterials onDeleted={removeDeletedMaterials} />}
+      {!readOnly && !loading && !error && (
+        <DeleteCourseMaterials onDeleted={removeDeletedMaterials} />
+      )}
 
       <div className="min-h-0 overflow-y-auto overscroll-contain lg:flex-1">
         {loading ? (
@@ -56,14 +69,13 @@ export default function CourseMaterials({ materials }: Props) {
                 <NoteOverviewBox
                   note={note}
                   onRefresh={refreshNote}
-
+                  readOnly={readOnly}
                 />
               </li>
             ))}
           </ul>
         )}
       </div>
-
     </section>
   );
 }

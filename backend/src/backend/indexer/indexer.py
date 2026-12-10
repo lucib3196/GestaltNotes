@@ -6,6 +6,7 @@ from uuid import UUID
 from langchain_core.documents import Document
 from langchain_core.vectorstores import VectorStore
 from pydantic import BaseModel
+from sqlmodel import SQLModel
 
 from backend.adapters import Repository
 from backend.core.logger import logger
@@ -25,7 +26,7 @@ class DocumentBuilder[ModelT: BaseModel](ABC):
         ...
 
 
-class IndexingService[ModelT: BaseModel, UpdateT: BaseModel]:
+class IndexingService[ModelT: SQLModel, UpdateT: BaseModel]:
     def __init__(
         self,
         repo: Repository[ModelT, UpdateT],
