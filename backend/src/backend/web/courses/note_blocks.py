@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from backend.processing.lifecycle import ProcessingConflict
+from backend.processing.exceptions import ProcessingConflict
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import ValidationError
 from starlette import status

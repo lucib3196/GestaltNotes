@@ -2,7 +2,7 @@ from io import BytesIO
 from typing import Annotated
 from uuid import UUID
 
-from backend.processing.lifecycle import ProcessingConflict
+from backend.processing.exceptions import ProcessingConflict
 from fastapi import File, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from fastapi.routing import APIRouter
@@ -18,7 +18,6 @@ from backend.courses.models import (
 )
 from backend.web.accounts.dependencies import CurrentUserDep, EducatorDep
 from backend.web.courses.dependencies import (
-    CourseNoteProcessingServiceDep,
     CourseNoteServiceDep,
     OwnedCourseNoteDep,
     ReadableCourseDep,

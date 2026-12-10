@@ -2,9 +2,7 @@ from collections.abc import Callable
 from typing import Annotated
 from uuid import UUID
 
-from backend.courses.service.course_note_processing_service import (
-    CourseNoteProcessingService,
-)
+
 from fastapi import Depends, HTTPException
 from langchain_core.vectorstores import VectorStore
 from starlette import status
@@ -137,16 +135,6 @@ EnrollmentManagementDep = Annotated[
 # ---------------------------------------------------------------------------
 
 
-def get_course_note_processing_service(
-    session: SessionDep,
-) -> CourseNoteProcessingService:
-    """Build database-only processing queries and eligibility checks."""
-    return CourseNoteProcessingService(session)
-
-
-CourseNoteProcessingServiceDep = Annotated[
-    CourseNoteProcessingService, Depends(get_course_note_processing_service)
-]
 
 # ---------------------------------------------------------------------------
 # Course and resource access checks
