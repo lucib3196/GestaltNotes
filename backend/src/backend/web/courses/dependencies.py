@@ -2,13 +2,17 @@ from collections.abc import Callable
 from typing import Annotated
 from uuid import UUID
 
-
 from fastapi import Depends, HTTPException
 from langchain_core.vectorstores import VectorStore
 from starlette import status
 
 from backend.core.exceptions import InvalidConfigError, MissingConfigError
-from backend.courses.authorization.gates import CourseEnrollmentGate
+from backend.courses.authorization.gates import (
+    CourseEnrollmentGate,
+    CourseOwnershipGate,
+    EducatorCourseOwnerGate,
+    EducatorGate,
+)
 from backend.courses.exceptions import CourseServiceException
 from backend.courses.management.course_management import CourseManagementService
 from backend.courses.management.enrollment_management import EnrollmentManagement
@@ -51,6 +55,13 @@ def get_course_repo(session: SessionDep) -> CourseRepo:
 CourseRepoDep = Annotated[CourseRepo, Depends(get_course_repo)]
 
 
+def get_enrollment_repo(session: SessionDep) -> EnrollmentRepo:
+    return EnrollmentRepo(session)
+
+
+EnrollmentRepoDep = Annotated[EnrollmentRepo, Depends(get_enrollment_repo)]
+
+
 def get_course_note_repo(session: SessionDep) -> CourseNoteRepository:
     """Construct a repository using the request session; no authorization."""
     return CourseNoteRepository(session)
@@ -82,9 +93,38 @@ LectureProcessingRepoDep = Annotated[
 # ---------------------------------------------------------------------------
 
 
-def get_course_service(session: SessionDep) -> CourseManagementService:
+def get_educator_gate() -> EducatorGate:
+    return EducatorGate()
+
+
+EducatorGateDep = Annotated[EducatorGate, Depends(get_educator_gate)]
+
+
+def get_course_owner_gate(
+    educator: EducatorGateDep,
+) -> EducatorCourseOwnerGate:
+    return EducatorCourseOwnerGate(
+        educator=educator,
+        ownership=CourseOwnershipGate(),
+    )
+
+
+CourseOwnerGateDep = Annotated[EducatorCourseOwnerGate, Depends(get_course_owner_gate)]
+
+
+def get_course_service(
+    session: SessionDep,
+    courses: CourseRepoDep,
+    educator: EducatorGateDep,
+    gate: CourseOwnerGateDep,
+) -> CourseManagementService:
     """Build course operations using the request session."""
-    return CourseManagementService(session)
+    return CourseManagementService(
+        session=session,
+        course_repo=courses,
+        educator_gate=educator,
+        gate=gate,
+    )
 
 
 CourseServiceDep = Annotated[CourseManagementService, Depends(get_course_service)]
@@ -94,9 +134,9 @@ CourseServiceDep = Annotated[CourseManagementService, Depends(get_course_service
 # ---------------------------------------------------------------------------
 
 
-def get_course_access(session: SessionDep) -> CourseManagementService:
-    """Build owner checks using the shared course repository."""
-    return CourseManagementService(session)
+def get_course_access(service: CourseServiceDep) -> CourseManagementService:
+    """Reuse the configured course service for owner checks."""
+    return service
 
 
 CourseAccessDep = Annotated[CourseManagementService, Depends(get_course_access)]
@@ -121,9 +161,19 @@ StudentCourseServiceDep = Annotated[
 # ---------------------------------------------------------------------------
 
 
-def get_enrollment_manager(session: SessionDep) -> EnrollmentManagement:
+def get_enrollment_manager(
+    session: SessionDep,
+    courses: CourseRepoDep,
+    enrollments: EnrollmentRepoDep,
+    gate: CourseOwnerGateDep,
+) -> EnrollmentManagement:
     """Build enrollment operations using the request session."""
-    return EnrollmentManagement(session)
+    return EnrollmentManagement(
+        session=session,
+        course_repo=courses,
+        enrollment_repo=enrollments,
+        gate=gate,
+    )
 
 
 EnrollmentManagementDep = Annotated[
@@ -133,7 +183,6 @@ EnrollmentManagementDep = Annotated[
 # ---------------------------------------------------------------------------
 # Course-note processing service
 # ---------------------------------------------------------------------------
-
 
 
 # ---------------------------------------------------------------------------
@@ -195,12 +244,12 @@ ReadableCourseNoteDep = Annotated[CourseNote, Depends(get_readable_course_note)]
 
 async def get_owned_course(
     course_id: UUID,
-    session: SessionDep,
     user: EducatorDep,
+    service: CourseAccessDep,
 ) -> Course:
     """Require an educator who owns the requested course."""
     try:
-        return await CourseManagementService(session).require_owner(course_id, user)
+        return await service.require_owner(course_id, user)
     except CourseServiceException as exc:
         raise course_http_exception(exc) from exc
 

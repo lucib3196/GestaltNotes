@@ -1,5 +1,6 @@
 from uuid import UUID
 
+from authorization import AccessDeniedError
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session, select
 
@@ -13,6 +14,7 @@ from backend.courses.exceptions import (
     CourseCreationError,
     CourseDeletionError,
     CourseNotFoundError,
+    CoursePermissionError,
     CourseRetrievalError,
     CourseUpdateError,
 )
@@ -35,6 +37,7 @@ class CourseManagementService:
         self._educator = educator_gate
         self._access = gate
 
+    
     async def create(self, data: CourseCreate, educator: User) -> Course:
         self._educator.require_educator(educator)
 
@@ -108,3 +111,18 @@ class CourseManagementService:
             message = f"Failed to list owned courses: {exc}"
             logger.error(message)
             raise CourseRetrievalError(message) from exc
+    async def require_owner(
+        self,
+        course_id: UUID,
+        educator: User,
+    ) -> Course:
+        course = await self._courses.get(course_id)
+        if course is None:
+            raise CourseNotFoundError(str(course_id))
+
+        try:
+            self._access.require_access(educator, course)
+        except AccessDeniedError as exc:
+            raise CoursePermissionError(str(exc)) from exc
+
+        return course
