@@ -41,7 +41,6 @@ def api(db_session):
 def test_create_prompt(api):
     payload = {
         "title": "myTitle",
-        "description": "MyPrompt",
         "content": "Some Content",
     }
 
@@ -73,7 +72,6 @@ def test_list_prompts(api):
             "/prompts/",
             json={
                 "title": title,
-                "description": f"Description for {title}",
                 "content": "Some Content",
             },
         )
@@ -83,7 +81,6 @@ def test_list_prompts(api):
             {
                 "id": prompt["id"],
                 "title": prompt["title"],
-                "description": prompt["description"],
             }
         )
 

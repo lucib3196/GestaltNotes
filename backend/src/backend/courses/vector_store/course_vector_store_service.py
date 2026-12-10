@@ -1,5 +1,3 @@
-import re
-import unicodedata
 from urllib.parse import urlparse
 from uuid import UUID
 
@@ -20,20 +18,6 @@ from backend.courses.models import (
     VectorstoreProvider,
     VectorStoreStatus,
 )
-from backend.chat.service.vectorstore_service import VectorStoreService
-from backend.chat.service.agent_configuration import AgentConfigurationCoordinator
-
-
-class CourseVectorStoreTemp:
-    def __init__(
-        self,
-        session: Session,
-        coordinator: AgentConfigurationCoordinator,
-        stores: VectorStoreService,
-    ):
-        self._session = session
-        self._coordinator = coordinator
-        self._store = stores
 
 
 class CourseVectorStoreService:

@@ -22,7 +22,6 @@ from backend.courses.repo.note_blocks_repo import NoteBlockRepo
 from backend.indexer.indexer import IndexingService
 
 
-
 class NoteBlockService:
     def __init__(
         self,
