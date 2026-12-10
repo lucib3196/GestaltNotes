@@ -3,12 +3,12 @@ import pytest_asyncio
 from authorization import AccessDeniedError
 
 from backend.accounts.models import User
-from backend.chat.model import PromptBase, PromptUpdate
-from backend.chat.service.prompt_service import (
+from backend.agents.service.prompt_service import (
     PromptAccessGate,
     PromptListOptions,
     PromptService,
 )
+from backend.chat.model import PromptBase, PromptUpdate
 
 
 @pytest.fixture

@@ -6,8 +6,8 @@ from gestalt_models.agent_config.agent_configuration import (
 )
 from gestalt_models.agent_config.vectorstores import PostgresConfig
 
-from backend.chat.model import AgentConfiguration, Prompt, VectorStoreConfig
-from backend.chat.service import vectorstore_service
+from backend.agents.models import AgentConfiguration, Prompt, VectorStoreConfig
+from backend.agents.service import vectorstore_service
 from backend.chat.service.agent_configuration import AgentConfigurationService
 
 

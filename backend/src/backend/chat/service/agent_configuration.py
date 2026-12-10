@@ -8,14 +8,14 @@ from gestalt_models.agent_config.agent_configuration import (
 from langchain_core.vectorstores import VectorStore
 from sqlmodel import Session
 
-from backend.agents.repo.prompt_repo import PromptRepo
-from backend.chat.model import (
+from backend.agents.models import (
     AgentConfiguration,
     Prompt,
     VectorStoreConfig,
     VectorstoreConfigBase,
 )
-from backend.chat.service.vectorstore_service import VectorStoreService
+from backend.agents.repo.prompt_repo import PromptRepo
+from backend.agents.service.vectorstore_service import VectorStoreService
 
 
 class AgentConfigurationService:

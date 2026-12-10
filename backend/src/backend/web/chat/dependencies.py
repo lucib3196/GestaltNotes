@@ -3,8 +3,8 @@ from typing import Annotated
 from fastapi import Depends
 from langgraph_sdk import get_client
 
+from backend.agents.service.prompt_service import PromptAccessGate, PromptService
 from backend.chat import ThreadService
-from backend.chat.service.prompt_service import PromptAccessGate, PromptService
 from backend.core.settings import get_settings
 from backend.database import SessionDep
 

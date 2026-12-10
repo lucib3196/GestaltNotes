@@ -5,9 +5,9 @@ from authorization import AccessDeniedError
 from fastapi import APIRouter, HTTPException, Query, Response
 from starlette import status
 
+from backend.agents.service.prompt_service import PromptListOptions
 from backend.chat.exceptions import PromptNotFoundError, PromptServiceError
 from backend.chat.model import Prompt, PromptBase, PromptSummary, PromptUpdate
-from backend.chat.service.prompt_service import PromptListOptions
 from backend.web.accounts.dependencies import CurrentUserDep
 
 from .dependencies import PromptServiceDep

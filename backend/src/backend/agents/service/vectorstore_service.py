@@ -15,29 +15,23 @@ from gestalt_models.agent_config.vectorstores import (
 from langchain_core.vectorstores import VectorStore
 from sqlmodel import Session
 
-from backend.adapters.repository import Repository
-from backend.chat.model import (
+from backend.agents.models import (
     VectorStoreConfig,
     VectorstoreConfigBase,
-    VectorStoreConfigUpdate,
     VectorStoreProvider,
     VectorStoreStatus,
 )
+from backend.agents.repo.vectorstore_config_repo import VectorStoreConfigRepo
 from backend.core import get_settings
 from backend.core.exceptions import MissingConfigError
-
-
-class VectorStoreRepo(Repository[VectorStoreConfig, VectorStoreConfigUpdate]):
-    def __init__(self, session: Session) -> None:
-        super().__init__(session, VectorStoreConfig)
 
 
 class VectorStoreService:
     "Service focused on managing vectorstores"
 
-    def __init__(self, session: Session) -> None:
+    def __init__(self, session: Session, vs: VectorStoreConfigRepo) -> None:
         self._session = session
-        self._vs = VectorStoreRepo(session)
+        self._vs = vs
 
     async def create(self, data: VectorstoreConfigBase) -> VectorStoreConfig:
         """Save the vector-store configuration."""
@@ -103,6 +97,7 @@ class VectorStoreService:
         """Combine the saved record with provider settings."""
         settings = get_settings()
         config: PostgresConfig | AstraConfig
+
         if record.provider == VectorStoreProvider.POSTGRES:
             connection = settings.DATABASE_URL
             if not connection or not connection.strip():
