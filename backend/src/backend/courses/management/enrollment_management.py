@@ -51,7 +51,7 @@ class EnrollmentManagement:
         course_id: UUID,
     ) -> CourseEnrollment:
         try:
-            course = await self._courses.get(course_id)
+            course = self._courses.get(course_id)
             if course is None:
                 raise CourseNotFoundError(str(course_id))
 
@@ -60,7 +60,7 @@ class EnrollmentManagement:
             if self._session.get(User, student_id) is None:
                 raise UserNotFoundError(user_id=str(student_id))
 
-            enrollment = await self._enrollments.create(
+            enrollment = self._enrollments.create(
                 CourseEnrollment(
                     student_id=student_id,
                     course_id=course_id,
@@ -72,7 +72,7 @@ class EnrollmentManagement:
             self._session.rollback()
 
             if isinstance(exc, IntegrityError):
-                existing = await self._enrollments.get(
+                existing = self._enrollments.get(
                     student_id=student_id,
                     course_id=course_id,
                 )
@@ -95,13 +95,13 @@ class EnrollmentManagement:
     ) -> None:
         """Remove an enrollment; an absent enrollment is a no-op."""
         try:
-            course = await self._courses.get(course_id)
+            course = self._courses.get(course_id)
             if course is None:
                 raise CourseNotFoundError(str(course_id))
 
             self._access.require_access(educator, course)
 
-            await self._enrollments.delete(
+            self._enrollments.delete(
                 student_id=student_id,
                 course_id=course_id,
             )

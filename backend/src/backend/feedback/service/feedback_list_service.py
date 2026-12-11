@@ -25,9 +25,7 @@ class FeedbackListService:
         created_by: UUID | None = None,
     ) -> list[FeedbackSummary]:
         """List submissions for a caller authorized to review feedback."""
-        rows = await self._feedback.list_feedback(
-            filters, pagination, created_by=created_by
-        )
+        rows = self._feedback.list_feedback(filters, pagination, created_by=created_by)
         return [
             FeedbackSummary.model_validate(row, from_attributes=True) for row in rows
         ]

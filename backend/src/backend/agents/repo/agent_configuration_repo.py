@@ -13,7 +13,7 @@ class AgentConfigurationRepo(Repository[AgentConfiguration, AgentConfigurationUp
     def __init__(self, session: Session) -> None:
         super().__init__(session, AgentConfiguration)
 
-    async def list_by_owner(self, owner_id: UUID) -> Sequence[AgentConfiguration]:
+    def list_by_owner(self, owner_id: UUID) -> Sequence[AgentConfiguration]:
         statement = (
             select(AgentConfiguration)
             .where(col(AgentConfiguration.owner_id) == owner_id)

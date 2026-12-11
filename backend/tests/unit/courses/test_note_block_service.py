@@ -69,7 +69,7 @@ async def test_create_saves_and_indexes(service, blocks, indexer, session, block
 
     assert saved.id == block.id
     assert saved.content == block.content
-    blocks.create.assert_awaited_once()
+    blocks.create.assert_called_once()
     session.commit.assert_called_once_with()
     indexer.index_many.assert_awaited_once_with([block.id])
 
@@ -77,7 +77,7 @@ async def test_create_saves_and_indexes(service, blocks, indexer, session, block
 async def test_create_many_empty_does_nothing(service, blocks, indexer, session):
     assert await service.create_many([]) == []
 
-    blocks.create.assert_not_awaited()
+    blocks.create.assert_not_called()
     session.commit.assert_not_called()
     indexer.index_many.assert_not_awaited()
 
@@ -87,7 +87,7 @@ async def test_get_returns_block(service, blocks, block):
 
     assert await service.get(block.id) is block
 
-    blocks.get.assert_awaited_once_with(block.id)
+    blocks.get.assert_called_once_with(block.id)
 
 
 async def test_update_saves_revision_and_reindexes(
@@ -96,7 +96,7 @@ async def test_update_saves_revision_and_reindexes(
     blocks.get.return_value = block
     original_revision = block.revision
 
-    async def apply_update(record, update):
+    def apply_update(record, update):
         for field, value in update.model_dump(exclude_unset=True).items():
             setattr(record, field, value)
         return record
@@ -108,7 +108,7 @@ async def test_update_saves_revision_and_reindexes(
 
     assert saved.title == "Updated title"
     assert saved.revision == original_revision + 1
-    blocks.update.assert_awaited_once_with(block, update)
+    blocks.update.assert_called_once_with(block, update)
     session.commit.assert_called_once_with()
     indexer.index.assert_awaited_once_with(block.id)
 
@@ -142,7 +142,7 @@ async def test_delete_vector_failure_preserves_database_row(
     with pytest.raises(RuntimeError, match="Vector store unavailable"):
         await service.delete(block.id)
 
-    blocks.delete.assert_not_awaited()
+    blocks.delete.assert_not_called()
     session.commit.assert_not_called()
     session.rollback.assert_called_once_with()
 
@@ -159,5 +159,5 @@ async def test_reindex_delegates_without_saving(
         block.id,
         force_recreate=force_recreate,
     )
-    blocks.update.assert_not_awaited()
+    blocks.update.assert_not_called()
     session.commit.assert_not_called()

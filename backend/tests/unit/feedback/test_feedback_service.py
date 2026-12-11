@@ -26,7 +26,7 @@ async def test_get_feedback_raises_when_missing(feedback_dependencies):
     with pytest.raises(ValueError, match="Feedback does not exist"):
         await service.get_feedback(feedback_id)
 
-    repository.get.assert_awaited_once_with(feedback_id)
+    repository.get.assert_called_once_with(feedback_id)
     session.exec.assert_not_called()
 
 

@@ -24,7 +24,7 @@ class StudentCourseService:
         student: User,
         course_id: UUID,
     ) -> Course:
-        course = await self._courses.get(course_id)
+        course = self._courses.get(course_id)
         if course is None:
             raise CourseNotFoundError(str(course_id))
 
@@ -35,4 +35,4 @@ class StudentCourseService:
         self,
         student: User,
     ) -> Sequence[Course]:
-        return await self._courses.list_enrolled(student.id)
+        return self._courses.list_enrolled(student.id)

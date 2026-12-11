@@ -2,7 +2,6 @@ from io import BytesIO
 from typing import Annotated
 from uuid import UUID
 
-from backend.processing.exceptions import ProcessingConflict
 from fastapi import File, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from fastapi.routing import APIRouter
@@ -16,6 +15,8 @@ from backend.courses.models import (
     CourseNoteUpdate,
     NoteOverview,
 )
+from backend.courses.repo.course_notes_repo import CourseNoteRepository
+from backend.processing.exceptions import ProcessingConflict
 from backend.web.accounts.dependencies import CurrentUserDep, EducatorDep
 from backend.web.courses.dependencies import (
     CourseNoteServiceDep,
@@ -33,10 +34,11 @@ async def list_course_notes(
     course_id: UUID,
     service: CourseNoteServiceDep,
     _course: ReadableCourseDep,
+    user: CurrentUserDep,
 ) -> list[CourseNoteRead]:
     try:
-        notes = await service.list_notes(course_id)
-        return [service.to_note_read(note) for note in notes]
+        notes = await service.list_notes(course_id, user=user)
+        return [CourseNoteRepository.to_note_read(note) for note in notes]
     except CourseServiceException as e:
         raise course_http_exception(e) from e
 
@@ -68,12 +70,12 @@ async def get_note_overview(
 @router.get("/{course_id}/{note_id}/stream")
 async def stream_course_note(
     note_id: UUID,
-    _user: CurrentUserDep,
+    user: CurrentUserDep,
     service: CourseNoteServiceDep,
     _note: ReadableCourseNoteDep,
 ) -> StreamingResponse:
     try:
-        file, data = await service.download_note(note_id)
+        file, data = await service.download_note(note_id, user=user)
         return StreamingResponse(
             BytesIO(data),
             media_type=file.content_type or "application/octet-stream",
@@ -92,19 +94,19 @@ async def stream_course_note(
 )
 async def upload_course_note(
     course_id: UUID,
-    educator: EducatorDep,
+    user: CurrentUserDep,
     service: CourseNoteServiceDep,
     file: Annotated[UploadFile, File()],
     resource_type: Annotated[CourseContentType, Form()] = CourseContentType.NOTES,
 ) -> CourseNoteRead:
     try:
-        note = await service.upload(
+        note = await service.create(
             course_id=course_id,
-            user=educator,
+            user=user,
             upload=file,
             resource_type=resource_type,
         )
-        return service.to_note_read(note)
+        return CourseNoteRepository.to_note_read(note)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except CourseServiceException as e:
@@ -122,7 +124,7 @@ async def update_course_note(
 ) -> CourseNoteRead:
     try:
         note = await service.update(note_id, update, user=educator)
-        return service.to_note_read(note)
+        return CourseNoteRepository.to_note_read(note)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except CourseServiceException as e:
@@ -150,11 +152,4 @@ async def get_course_note(
     note: ReadableCourseNoteDep,
 ) -> CourseNoteRead:
     """Read one authorized resource without storage or embedding dependencies."""
-    return CourseNoteRead(
-        id=note.id,
-        course_id=note.course_id,
-        file_id=note.file_id,
-        title=note.title,
-        resource_type=note.resource_type,
-        content_type=note.file.content_type if note.file else None,
-    )
+    return CourseNoteRepository.to_note_read(note)

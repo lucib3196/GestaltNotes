@@ -12,14 +12,14 @@ class NoteBlockRepo(Repository[NoteBlock, NoteBlockUpdate]):
     def __init__(self, session: Session) -> None:
         super().__init__(session, NoteBlock)
 
-    async def update_by_id(self, record_id: UUID, update: NoteBlockUpdate) -> NoteBlock:
-        note = await self.get(record_id)
+    def update_by_id(self, record_id: UUID, update: NoteBlockUpdate) -> NoteBlock:
+        note = self.get(record_id)
         if note is None:
             raise ValueError()
-        return await self.update(note, update)
+        return self.update(note, update)
 
     # Listing
-    async def list_by_note(self, note_id: UUID) -> Sequence[NoteBlock]:
+    def list_by_note(self, note_id: UUID) -> Sequence[NoteBlock]:
         statement = (
             select(NoteBlock)
             .join(CourseNote, col(NoteBlock.course_note_id) == CourseNote.id)
@@ -28,7 +28,7 @@ class NoteBlockRepo(Repository[NoteBlock, NoteBlockUpdate]):
         )
         return self._session.exec(statement).all()
 
-    async def list_by_course(
+    def list_by_course(
         self,
         course_id: UUID,
         *,
@@ -47,7 +47,7 @@ class NoteBlockRepo(Repository[NoteBlock, NoteBlockUpdate]):
             statement = statement.where(CourseNote.file_id == source_file_id)
         return self._session.exec(statement).all()
 
-    async def list_by_file(self, file_id: UUID) -> Sequence[NoteBlock]:
+    def list_by_file(self, file_id: UUID) -> Sequence[NoteBlock]:
         statement = (
             select(NoteBlock)
             .join(CourseNote, col(NoteBlock.course_note_id) == CourseNote.id)
@@ -57,8 +57,8 @@ class NoteBlockRepo(Repository[NoteBlock, NoteBlockUpdate]):
         return self._session.exec(statement).all()
 
     # Attribute access
-    async def get_note(self, block_id: UUID) -> CourseNote | None:
-        block = await self.get(block_id)
+    def get_note(self, block_id: UUID) -> CourseNote | None:
+        block = self.get(block_id)
         if block is not None:
             return block.course_note
         return None

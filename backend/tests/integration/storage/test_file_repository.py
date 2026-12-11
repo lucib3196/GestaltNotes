@@ -41,9 +41,8 @@ def make_file(file_owner: User) -> File:
     )
 
 
-@pytest.mark.asyncio
-async def test_file_repository_creates_file(file_repository, file_owner):
-    file = await file_repository.create(make_file(file_owner))
+def test_file_repository_creates_file(file_repository, file_owner):
+    file = file_repository.create(make_file(file_owner))
 
     assert file.id is not None
     assert file.owner_id == file_owner.id
@@ -52,34 +51,31 @@ async def test_file_repository_creates_file(file_repository, file_owner):
     assert file.size_bytes == 12
 
 
-@pytest.mark.asyncio
-async def test_file_repository_gets_file(file_repository, file_owner):
-    file = await file_repository.create(make_file(file_owner))
+def test_file_repository_gets_file(file_repository, file_owner):
+    file = file_repository.create(make_file(file_owner))
     assert file.id is not None
 
-    found = await file_repository.get(file.id)
+    found = file_repository.get(file.id)
 
     assert found is not None
     assert found.id == file.id
     assert found.storage_key == file.storage_key
 
 
-@pytest.mark.asyncio
-async def test_file_repository_lists_files_by_owner(file_repository, file_owner):
-    file = await file_repository.create(make_file(file_owner))
+def test_file_repository_lists_files_by_owner(file_repository, file_owner):
+    file = file_repository.create(make_file(file_owner))
 
-    files = await file_repository.list_by_owner(file_owner)
+    files = file_repository.list_by_owner(file_owner)
 
     assert [owner_file.id for owner_file in files] == [file.id]
 
 
-@pytest.mark.asyncio
-async def test_file_repository_updates_file(file_repository, file_owner):
-    file = await file_repository.create(make_file(file_owner))
+def test_file_repository_updates_file(file_repository, file_owner):
+    file = file_repository.create(make_file(file_owner))
     assert file.id is not None
     original_updated_at = file.updated_at
 
-    updated = await file_repository.update_by_id(
+    updated = file_repository.update_by_id(
         file.id,
         FileUpdate(content_type="text/plain", size_bytes=42),
     )
@@ -89,11 +85,10 @@ async def test_file_repository_updates_file(file_repository, file_owner):
     assert updated.updated_at >= original_updated_at
 
 
-@pytest.mark.asyncio
-async def test_file_repository_deletes_file(file_repository, file_owner):
-    file = await file_repository.create(make_file(file_owner))
+def test_file_repository_deletes_file(file_repository, file_owner):
+    file = file_repository.create(make_file(file_owner))
     assert file.id is not None
 
-    await file_repository.delete(file.id)
+    file_repository.delete(file.id)
 
-    assert await file_repository.get(file.id) is None
+    assert file_repository.get(file.id) is None

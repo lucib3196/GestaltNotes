@@ -52,7 +52,7 @@ class AgentConfigurationService:
                 data,
                 update={"owner_id": user.id},
             )
-            return await self._agents.create(agent)
+            return self._agents.create(agent)
 
     async def get(
         self,
@@ -60,7 +60,7 @@ class AgentConfigurationService:
         user: User,
     ) -> AgentConfiguration:
         """Retrieve an agent and require ownership."""
-        agent = await self._agents.get(agent_id)
+        agent = self._agents.get(agent_id)
         if agent is None:
             raise LookupError(f"Agent configuration {agent_id} not found")
 
@@ -89,7 +89,7 @@ class AgentConfigurationService:
             )
 
         with self._write():
-            return await self._agents.update(agent, data)
+            return self._agents.update(agent, data)
 
     async def initialize_vectorstore(
         self,
@@ -106,7 +106,7 @@ class AgentConfigurationService:
         with self._write():
             store = await self._stores.stage_create(data, user)
 
-            await self._agents.update(
+            self._agents.update(
                 agent,
                 AgentConfigurationUpdate(
                     vectorstore_config_id=store.id,

@@ -180,6 +180,6 @@ async def test_file_service_deletes_file_from_storage_and_database(
 
     await file_service.delete_file(file.id)
 
-    assert await file_service._repo.get(file.id) is None
+    assert file_service._repo.get(file.id) is None
     with pytest.raises(BlobNotFoundError):
         await storage.read(key)

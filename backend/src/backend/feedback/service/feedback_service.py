@@ -40,7 +40,7 @@ class FeedbackService:
 
         try:
             with self._commit_or_rollback():
-                record = await self._feedback.create(
+                record = self._feedback.create(
                     Feedback(user_id=user_id, **data.model_dump())
                 )
                 for upload in uploads:
@@ -120,7 +120,7 @@ class FeedbackService:
                 )
 
     async def _get_required(self, feedback_id: UUID) -> Feedback:
-        feedback = await self._feedback.get(feedback_id)
+        feedback = self._feedback.get(feedback_id)
         if feedback is None:
             raise ValueError("Feedback does not exist")
         return feedback

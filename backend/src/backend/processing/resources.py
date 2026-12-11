@@ -1,24 +1,16 @@
 from collections.abc import Generator
 from contextlib import contextmanager
-from uuid import UUID
 
 from object_store import BlobStorage, FirebaseBlobStorage
 
 from backend.core import get_settings
 from backend.core.exceptions import MissingConfigError
 from backend.core.firebase import initialize_firebase_app
-from backend.courses.management.course_management import CourseManagementService
-from backend.courses.models import NoteBlock, NoteBlockUpdate
-from backend.courses.repo.course_notes_repo import CourseNoteRepository
-from backend.courses.repo.note_blocks_repo import NoteBlockRepo
-from backend.courses.service.course_note_service import CourseNoteService
 from backend.courses.service.document_builder import NoteBlockDocumentBuilder
-from backend.courses.service.note_block_service import NoteBlockService
 from backend.courses.vector_store.course_vector_store_service import (
     CourseVectorStoreService,
 )
 from backend.database.config import open_session
-from backend.indexer.indexer import IndexingService
 from backend.processing.repository.processing_run_repository import (
     ProcessingRunRepository,
 )
@@ -53,36 +45,6 @@ def file_service_scope() -> Generator[FileService]:
 def course_vectorstore_scope() -> Generator[CourseVectorStoreService, None, None]:
     with open_session() as session:
         yield CourseVectorStoreService(session)
-
-
-@contextmanager
-def course_note_scope(
-    course_id: UUID,
-) -> Generator[CourseNoteService, None, None]:
-    """Build course-note operations with deferred indexing and a fresh session."""
-    storage = create_storage()
-    with open_session() as session:
-        blocks = NoteBlockRepo(session)
-        stores = CourseVectorStoreService(session)
-
-        def build_indexer() -> IndexingService[NoteBlock, NoteBlockUpdate]:
-            return IndexingService(
-                repo=blocks,
-                builder=NoteBlockDocumentBuilder(),
-                vector_store=stores.get_vectorstore(course_id, async_mode=True),
-            )
-
-        yield CourseNoteService(
-            session=session,
-            notes=CourseNoteRepository(session),
-            blocks=NoteBlockService(
-                session=session,
-                blocks=blocks,
-                indexer_factory=build_indexer,
-            ),
-            access=CourseManagementService(session),
-            files=FileService(storage=storage, session=session),
-        )
 
 
 @contextmanager

@@ -1,6 +1,5 @@
 from uuid import UUID
 
-from backend.processing.exceptions import ProcessingConflict
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import ValidationError
 from starlette import status
@@ -11,6 +10,7 @@ from backend.courses.exceptions import (
     NoteBlockValidationError,
 )
 from backend.courses.models import NoteBlock, NoteBlockRead, NoteBlockUpdate
+from backend.processing.exceptions import ProcessingConflict
 from backend.web.courses.dependencies import (
     NoteBlockServiceDep,
     OwnedNoteBlockDep,
@@ -53,7 +53,7 @@ async def list_note_blocks(
 ) -> list[NoteBlock]:
     """Read blocks with database filters; no vector-store configuration is needed."""
     return list(
-        await blocks.list_by_course(
+        blocks.list_by_course(
             course_id,
             course_note_id=course_note_id,
             source_file_id=source_file_id,

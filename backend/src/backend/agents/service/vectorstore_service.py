@@ -69,7 +69,7 @@ class VectorStoreService:
                 "status": VectorStoreStatus.READY,
             },
         )
-        return await self._vs.create(record)
+        return self._vs.create(record)
 
     async def get_config(
         self,
@@ -77,7 +77,7 @@ class VectorStoreService:
         user: User,
     ) -> VectorStoreConfig:
         """Retrieve a configuration and require ownership."""
-        record = await self._vs.get(config_id)
+        record = self._vs.get(config_id)
         if record is None:
             raise LookupError(f"Vector-store configuration {config_id} not found")
 

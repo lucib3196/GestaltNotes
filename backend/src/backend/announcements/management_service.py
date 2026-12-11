@@ -59,7 +59,7 @@ class AnnouncementManagementService:
 
     async def create(self, an: Announcement) -> Announcement:
         an.created_by_id = self._actor_id
-        an = await self._repo.create(an)
+        an = self._repo.create(an)
         self._session.commit()
         return an
 
@@ -140,7 +140,7 @@ class AnnouncementManagementService:
     async def update(self, an_id: UUID, update: AnnoucementUpdate) -> Announcement:
         try:
             announcement = await self._get_owned(an_id, for_update=True)
-            announcement = await self._repo.update(announcement, update)
+            announcement = self._repo.update(announcement, update)
             self._session.commit()
             return announcement
         except Exception:
@@ -226,7 +226,7 @@ class AnnouncementManagementService:
                     col(AnnouncementRecipient.announcement_id) == an_id
                 )
             )
-            await self._repo.delete(an_id)
+            self._repo.delete(an_id)
             self._session.commit()
         except Exception:
             self._session.rollback()

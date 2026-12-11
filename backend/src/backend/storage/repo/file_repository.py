@@ -22,7 +22,7 @@ class FileRepository(Repository[File, FileUpdate]):
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    async def create(self, record: File) -> File:
+    def create(self, record: File) -> File:
         """Stage a file metadata record in the current transaction."""
         try:
             self._session.add(record)
@@ -34,7 +34,7 @@ class FileRepository(Repository[File, FileUpdate]):
             logger.error(message)
             raise FileCreationError(message) from e
 
-    async def get(self, record_id: UUID) -> File | None:
+    def get(self, record_id: UUID) -> File | None:
         """Fetch a file metadata record by id."""
         try:
             return self._session.exec(select(File).where(File.id == record_id)).first()
@@ -43,7 +43,7 @@ class FileRepository(Repository[File, FileUpdate]):
             logger.error(message)
             raise FileRetrievalError(message) from e
 
-    async def update(self, record: File, update: FileUpdate) -> File:
+    def update(self, record: File, update: FileUpdate) -> File:
         """Stage allowed metadata updates in the current transaction."""
         try:
             for key, value in update.model_dump(exclude_unset=True).items():
@@ -60,19 +60,19 @@ class FileRepository(Repository[File, FileUpdate]):
             logger.error(message)
             raise FileUpdateError(message) from e
 
-    async def update_by_id(self, record_id: UUID, update: FileUpdate) -> File:
+    def update_by_id(self, record_id: UUID, update: FileUpdate) -> File:
         """Fetch a file metadata record by id and update it."""
-        file = await self.get(record_id)
+        file = self.get(record_id)
 
         if file is None:
             raise FileNotFoundError(str(record_id))
 
-        return await self.update(file, update)
+        return self.update(file, update)
 
-    async def delete(self, record_id: UUID) -> None:
+    def delete(self, record_id: UUID) -> None:
         """Stage deletion of a file metadata record in the current transaction."""
         try:
-            file = await self.get(record_id)
+            file = self.get(record_id)
 
             if file is None:
                 return
@@ -86,7 +86,7 @@ class FileRepository(Repository[File, FileUpdate]):
             logger.error(message)
             raise FileDeletionError(message) from e
 
-    async def list_by_owner(self, owner: User) -> list[File]:
+    def list_by_owner(self, owner: User) -> list[File]:
         """List file metadata records for an owner, newest first."""
         try:
             statement = (
