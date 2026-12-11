@@ -79,17 +79,23 @@ def test_policy_composes_real_repositories_for_course_specific_reads(
 
 
 @pytest.mark.parametrize("action", [NoteActions.VIEW, NoteActions.DOWNLOAD])
-def test_owner_reads_require_active_enrollment_and_publication(policy_context, action):
+@pytest.mark.parametrize("status", list(Status))
+@pytest.mark.parametrize("enrollment_state", ["missing", "inactive", "active"])
+def test_owner_can_read_every_status_without_active_enrollment(
+    policy_context, action, status, enrollment_state
+):
     policy, enrollments, owner, _, note, _ = policy_context
-    assert policy.allows(owner, note, action) is False
-    enrollment = enrollments.create(
-        CourseEnrollment(student_id=owner.id, course_id=note.course_id, active=False)
-    )
-    assert policy.allows(owner, note, action) is False
-    enrollment.active = True
+    note.status = status
+    if enrollment_state != "missing":
+        enrollments.create(
+            CourseEnrollment(
+                student_id=owner.id,
+                course_id=note.course_id,
+                active=enrollment_state == "active",
+            )
+        )
     assert policy.allows(owner, note, action) is True
-    note.status = Status.DRAFT
-    assert policy.allows(owner, note, action) is False
+    assert policy.require(owner, note, action) is None
 
 
 @pytest.mark.parametrize(

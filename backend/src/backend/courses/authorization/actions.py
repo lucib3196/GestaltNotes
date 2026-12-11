@@ -1,9 +1,11 @@
 from enum import StrEnum
+from uuid import UUID
 
 from authorization import AccessDeniedError, ResourcePolicy
 
 from backend.accounts.models import User
-from backend.courses.models import CourseNote
+from backend.courses.exceptions import CourseNotFoundError
+from backend.courses.models import Course, CourseNote
 from backend.courses.repo.course_repo import CourseRepo
 from backend.courses.repo.enrollment_repo import EnrollmentRepo
 from backend.shared import Status
@@ -28,6 +30,15 @@ class NotePolicy(ResourcePolicy[User, CourseNote, NoteActions]):
         self._courses = course_repo
         self._enrollments = enrollment_repo
 
+    def require_create(self, actor: User, course_id: UUID) -> Course:
+        """Resolve the course and authorize creation before any upload is read."""
+        course = self._courses.get(course_id)
+        if course is None:
+            raise CourseNotFoundError(str(course_id))
+        if course.owner_id != actor.id:
+            raise AccessDeniedError("Course ownership required to create notes")
+        return course
+
     def allows(self, actor: User, resource: CourseNote, action: NoteActions) -> bool:
         course = self._courses.get(resource.course_id)
         if course is None:
@@ -37,6 +48,8 @@ class NotePolicy(ResourcePolicy[User, CourseNote, NoteActions]):
             return course.owner_id == actor.id
 
         if action in (NoteActions.VIEW, NoteActions.DOWNLOAD):
+            if course.owner_id == actor.id:
+                return True
             if resource.status != Status.PUBLIC:
                 return False
             enrollment = self._enrollments.get(

@@ -12,6 +12,7 @@ from backend.courses.exceptions import (
     CourseNoteRetrievalError,
 )
 from backend.courses.models import Course, CourseNote, CourseNoteRead, CourseNoteUpdate
+from backend.shared import Status
 
 
 class CourseNoteRepository(Repository[CourseNote, CourseNoteUpdate]):
@@ -124,6 +125,21 @@ class CourseNoteRepository(Repository[CourseNote, CourseNoteUpdate]):
 
         return self.update(note, update)
 
+    def set_status(self, record: CourseNote, status: Status) -> CourseNote:
+        """Stage a status change without committing the caller's transaction."""
+        try:
+            record.status = status
+            self._session.add(record)
+            self._session.flush()
+            self._session.refresh(record)
+            return record
+        except SQLAlchemyError as exc:
+            message = (
+                f"[CourseNoteRepository] failed to update course note status {exc}"
+            )
+            logger.error(message)
+            raise CourseNoteAssociationError(message) from exc
+
     def delete(self, record_id: UUID) -> None:
         try:
             note = self.get(record_id)
@@ -139,7 +155,8 @@ class CourseNoteRepository(Repository[CourseNote, CourseNoteUpdate]):
             logger.error(message)
             raise CourseNoteAssociationError(message) from e
 
-    def to_note_read(self, note: CourseNote) -> CourseNoteRead:
+    @staticmethod
+    def to_note_read(note: CourseNote) -> CourseNoteRead:
         if note.id is None:
             raise CourseNoteAssociationError("Cannot serialize note without id")
 
@@ -149,5 +166,6 @@ class CourseNoteRepository(Repository[CourseNote, CourseNoteUpdate]):
             file_id=note.file_id,
             title=note.title,
             resource_type=note.resource_type,
+            status=note.status,
             content_type=note.file.content_type if note.file else None,
         )

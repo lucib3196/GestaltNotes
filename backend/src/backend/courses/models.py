@@ -236,6 +236,7 @@ class CourseNote(CourseNoteBase, table=True):
 
 class CourseNoteRead(CourseNoteBase):
     id: UUID
+    status: Status
     download_url: str | None = None
     content_type: str | None = None
 

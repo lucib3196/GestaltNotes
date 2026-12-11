@@ -2,11 +2,13 @@ from collections.abc import Callable
 from typing import Annotated
 from uuid import UUID
 
+from authorization import AccessDeniedError
 from fastapi import Depends, HTTPException
 from langchain_core.vectorstores import VectorStore
 from starlette import status
 
 from backend.core.exceptions import InvalidConfigError, MissingConfigError
+from backend.courses.authorization.actions import NoteActions, NotePolicy
 from backend.courses.authorization.gates import (
     CourseEnrollmentGate,
     CourseOwnershipGate,
@@ -60,6 +62,15 @@ def get_enrollment_repo(session: SessionDep) -> EnrollmentRepo:
 
 
 EnrollmentRepoDep = Annotated[EnrollmentRepo, Depends(get_enrollment_repo)]
+
+
+def get_note_policy(
+    courses: CourseRepoDep, enrollments: EnrollmentRepoDep
+) -> NotePolicy:
+    return NotePolicy(courses, enrollments)
+
+
+NotePolicyDep = Annotated[NotePolicy, Depends(get_note_policy)]
 
 
 def get_course_note_repo(session: SessionDep) -> CourseNoteRepository:
@@ -222,6 +233,8 @@ async def get_readable_course_note(
     note_id: UUID,
     course: ReadableCourseDep,
     session: SessionDep,
+    user: CurrentUserDep,
+    policy: NotePolicyDep,
 ) -> CourseNote:
     """Resolve the note within a course the caller is allowed to read."""
     note = CourseNoteRepository(session).get_by_course_and_note(course.id, note_id)
@@ -229,6 +242,10 @@ async def get_readable_course_note(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Course note not found"
         )
+    try:
+        policy.require(user, note, NoteActions.VIEW)
+    except AccessDeniedError as exc:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, str(exc)) from exc
     return note
 
 
@@ -443,15 +460,13 @@ def get_course_note_service(
     session: SessionDep,
     file_service: FileServiceDep,
     notes: CourseNoteRepoDep,
-    blocks: NoteBlockServiceDep,
-    access: CourseAccessDep,
+    policy: NotePolicyDep,
 ) -> CourseNoteService:
-    """Compose note operations; initialize indexing only for block mutations."""
+    """Compose authorized note operations without block or vector cleanup."""
     return CourseNoteService(
         session=session,
         notes=notes,
-        blocks=blocks,
-        access=access,
+        policy=policy,
         files=file_service,
     )
 

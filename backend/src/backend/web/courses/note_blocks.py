@@ -1,6 +1,5 @@
 from uuid import UUID
 
-from backend.processing.exceptions import ProcessingConflict
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import ValidationError
 from starlette import status
@@ -11,6 +10,7 @@ from backend.courses.exceptions import (
     NoteBlockValidationError,
 )
 from backend.courses.models import NoteBlock, NoteBlockRead, NoteBlockUpdate
+from backend.processing.exceptions import ProcessingConflict
 from backend.web.courses.dependencies import (
     NoteBlockServiceDep,
     OwnedNoteBlockDep,

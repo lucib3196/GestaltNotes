@@ -1,145 +1,93 @@
 import asyncio
 import contextlib
-from dataclasses import dataclass
+from collections.abc import Generator
+from contextlib import contextmanager
 from pathlib import Path
 from uuid import UUID, uuid4
 
+from authorization import AccessDeniedError
 from fastapi import UploadFile
 from object_store.exceptions import BlobStorageDeleteError
 from sqlmodel import Session
 
 from backend.accounts import User
 from backend.core.logger import logger
-from backend.courses.exceptions import (
-    CourseNoteAssociationError,
-    CourseNoteDeletionError,
-)
-from backend.courses.management.course_management import CourseManagementService
-from backend.courses.models import (
-    Course,
-    CourseContentType,
-    CourseNote,
-    CourseNoteRead,
-    CourseNoteUpdate,
-)
+from backend.courses.authorization.actions import NoteActions, NotePolicy
+from backend.courses.exceptions import CourseNoteDeletionError, CoursePermissionError
+from backend.courses.models import CourseContentType, CourseNote, CourseNoteUpdate
 from backend.courses.repo.course_notes_repo import CourseNoteRepository
-from backend.courses.service.note_block_service import NoteBlockService
+from backend.shared import Status
 from backend.storage import FileService
 from backend.storage.models import File
+from backend.storage.schema import FileUpload
 from backend.storage.utils import normalize_storage_key
 
 
-@dataclass(frozen=True, slots=True)
-class FileUpload:
-    filename: str
-    data: bytes
-    content_type: str | None = None
-
-
 class CourseNoteService:
-    """Manage course-note records, associated files, and block cleanup.
-
-    Creation, updates, and full deletion enforce course ownership. Read and
-    attachment operations rely on trusted callers to authorize access.
-    Delegate block and vector deletion to NoteBlockService.
-    """
+    """Manage notes and files with policy authorization and service-owned writes."""
 
     def __init__(
         self,
         session: Session,
         files: FileService,
         notes: CourseNoteRepository,
-        blocks: NoteBlockService,
-        access: CourseManagementService,
+        policy: NotePolicy,
     ) -> None:
         self._session = session
-        self._notes = notes
-        self._blocks = blocks
-        self._access = access
         self._files = files
+        self._notes = notes
+        self._policy = policy
 
-    async def list_notes(self, course_id: UUID) -> list[CourseNote]:
-        """List a course's notes; callers must authorize access."""
-        return self._notes.list_by_course(course_id)
-
-    async def download_note(self, note_id: UUID) -> tuple[File, bytes]:
-        """Download a note's file and metadata; callers must authorize access."""
-        note = self._notes.get_required(note_id)
-        return await self._files.download_file(note.file_id)
-
-    def to_note_read(self, note: CourseNote) -> CourseNoteRead:
-        """Convert a note into its public response representation."""
-        return self._notes.to_note_read(note)
+    # Writes
 
     async def create(
         self,
         user: User,
         course_id: UUID,
-        upload: FileUpload,
+        upload: FileUpload | UploadFile,
         *,
         resource_type: CourseContentType,
         title: str | None = None,
     ) -> CourseNote:
-        """Upload a file and commit its note after verifying course ownership.
+        """Create a draft from bytes or an upload, authorizing before reading it."""
+        try:
+            course = self._policy.require_create(user, course_id)
+        except AccessDeniedError as exc:
+            raise CoursePermissionError(str(exc)) from exc
 
-        Roll back database changes and attempt blob cleanup if creation fails."""
-        course = await self._access.require_owner(course_id, user)
-        filename = Path(upload.filename.replace("\\", "/")).name.strip()
+        filename = Path((upload.filename or "").replace("\\", "/")).name.strip()
         if not filename or filename in {".", ".."}:
             raise ValueError("Filename is required")
-        if not upload.data:
+        data = upload.data if isinstance(upload, FileUpload) else await upload.read()
+        if not data:
             raise ValueError("File must not be empty")
         storage_key = normalize_storage_key(
             course.storage_prefix, "notes", uuid4().hex, filename
         )
-        staged = False
+
+        file = None
         try:
-            file = await self._files.stage_file(
-                user,
-                storage_key=storage_key,
-                original_name=filename,
-                data=upload.data,
-                content_type=upload.content_type,
-            )
-            staged = True
-            note = self._notes.create(
-                self._create_note_record(
-                    course,
-                    file,
-                    resource_type=resource_type,
-                    title=title if title is not None else filename,
+            with self._write():
+                file = await self._files.stage_file(
+                    user,
+                    storage_key=storage_key,
+                    original_name=filename,
+                    data=data,
+                    content_type=upload.content_type,
                 )
-            )
-            self._session.commit()
-            return note
+                return self._notes.create(
+                    CourseNote(
+                        course_id=course.id,
+                        file_id=file.id,
+                        resource_type=resource_type,
+                        title=title or filename,
+                    )
+                )
         except BaseException:
-            self._session.rollback()
-            if staged:
+            if file is not None:
                 with contextlib.suppress(BlobStorageDeleteError):
                     await self._delete_blob_with_retry(storage_key)
             raise
-
-    async def upload(
-        self,
-        user: User,
-        course_id: UUID,
-        upload: UploadFile,
-        resource_type: CourseContentType,
-        *,
-        title: str | None = None,
-    ) -> CourseNote:
-        """Authorize and read an HTTP upload, then delegate to create."""
-        # Authorize before reading the upload into memory.
-        await self._access.require_owner(course_id, user)
-        if not upload.filename:
-            raise ValueError("Filename is required")
-        return await self.create(
-            user,
-            course_id,
-            FileUpload(upload.filename, await upload.read(), upload.content_type),
-            resource_type=resource_type,
-            title=title,
-        )
 
     async def update(
         self,
@@ -148,44 +96,29 @@ class CourseNoteService:
         *,
         user: User,
     ) -> CourseNote:
-        """Authorize and commit note metadata changes; roll back on failure."""
-        note = self._notes.get_required(note_id)
-        await self._access.require_owner(note.course_id, user)
+        """Authorize and save validated note metadata."""
+        note = self._require_note(note_id, user, NoteActions.UPDATE)
         if any(
             value is None for value in update.model_dump(exclude_unset=True).values()
         ):
             raise ValueError("Note title and resource type cannot be null")
-        try:
-            note = self._notes.update(note, update)
-            self._session.commit()
-            return note
-        except Exception:
-            self._session.rollback()
-            raise
+        with self._write():
+            return self._notes.update(note, update)
+
+    async def toggle_status(self, note_id: UUID, *, user: User) -> CourseNote:
+        """Toggle an owned note between draft and public."""
+        note = self._require_note(note_id, user, NoteActions.UPDATE)
+        status = Status.PUBLIC if note.status == Status.DRAFT else Status.DRAFT
+        with self._write():
+            return self._notes.set_status(note, status)
 
     async def delete(self, note_id: UUID, *, user: User) -> None:
-        """Authorize, remove block vectors and rows, then delete the note and file.
-
-        Commit database deletion before removing the blob. Database rollback
-        cannot restore vectors; blob failure cannot undo the committed deletion."""
-        note = self._notes.get_required(note_id)
-        await self._access.require_owner(note.course_id, user)
-
-        stop_for_deletion(self._session, note_id)
-        try:
-            with note_mutation_lock(self._session, note_id):
-                ensure_deletable(self._session, note_id)
-                file_id = note.file_id
-                # Hold the mutation lock through vector and row cleanup.
-                await self._blocks.delete_by_note_id(note_id, commit=False)
-                self._notes.delete(note_id)
-                file = await self._files.stage_delete_file(file_id)
-                storage_key = file.storage_key
-                self._session.commit()
-        except Exception:
-            self._session.rollback()
-            raise
-        # Database deletion is already committed; a blob failure cannot roll it back.
+        """Commit note and file deletion, then remove the stored blob."""
+        note = self._require_note(note_id, user, NoteActions.DELETE)
+        with self._write():
+            self._notes.delete(note_id)
+            file = await self._files.stage_delete_file(note.file_id)
+            storage_key = file.storage_key
         try:
             await self._delete_blob_with_retry(storage_key)
         except BlobStorageDeleteError as exc:
@@ -194,63 +127,40 @@ class CourseNoteService:
                 "Refresh the list."
             ) from exc
 
-    async def add_file(
-        self,
-        course: Course,
-        file: File,
-        *,
-        resource_type: CourseContentType = CourseContentType.OTHER,
-        title: str | None = None,
-    ) -> CourseNote:
-        """Commit an attachment to an existing file for trusted internal callers.
+    async def list_notes(self, course_id: UUID, *, user: User) -> list[CourseNote]:
+        """List only notes the acting user may view."""
+        return [
+            note
+            for note in self._notes.list_by_course(course_id)
+            if self._policy.allows(user, note, NoteActions.VIEW)
+        ]
 
-        Does not upload a blob or perform an ownership check."""
+    async def download_note(self, note_id: UUID, *, user: User) -> tuple[File, bytes]:
+        """Authorize the note before reading its file from storage."""
+        note = self._require_note(note_id, user, NoteActions.DOWNLOAD)
+        return await self._files.download_file(note.file_id)
+
+    # Internal helpers
+
+    def _require_note(
+        self, note_id: UUID, user: User, action: NoteActions
+    ) -> CourseNote:
+        note = self._notes.get_required(note_id)
         try:
-            note = self._notes.create(
-                self._create_note_record(
-                    course,
-                    file,
-                    resource_type=resource_type,
-                    title=title,
-                )
-            )
+            self._policy.require(user, note, action)
+        except AccessDeniedError as exc:
+            raise CoursePermissionError(str(exc)) from exc
+        return note
+
+    @contextmanager
+    def _write(self) -> Generator[None]:
+        """Commit staged writes or roll back if the operation is interrupted."""
+        try:
+            yield
             self._session.commit()
-            return note
-        except Exception:
+        except BaseException:
             self._session.rollback()
             raise
-
-    async def remove_file(self, note_id: UUID) -> None:
-        """Commit note detachment while retaining the file record and blob.
-
-        For trusted internal callers; does not explicitly clean vector documents."""
-        try:
-            self._notes.delete(note_id)
-            self._session.commit()
-        except Exception:
-            self._session.rollback()
-            raise
-
-    def _create_note_record(
-        self,
-        course: Course,
-        file: File,
-        *,
-        resource_type: CourseContentType,
-        title: str | None,
-    ) -> CourseNote:
-        """Build a note association after checking course and file IDs."""
-        if not course.id:
-            raise CourseNoteAssociationError("Cannot add file to course without id")
-        if not file.id:
-            raise CourseNoteAssociationError("Cannot add file without id")
-
-        return CourseNote(
-            course_id=course.id,
-            file_id=file.id,
-            resource_type=resource_type,
-            title=title or file.original_name,
-        )
 
     async def _delete_blob_with_retry(self, storage_key: str) -> None:
         """Retry temporary storage deletion failures up to three attempts."""
